@@ -1,6 +1,6 @@
 # Twilio setup (optional)
 
-CardBoard CRM works without any phone service. Twilio adds three things:
+Tilty 3D works without any phone service. Twilio adds three things:
 - incoming texts on the timeline
 - incoming calls that ring your cell first
 - voicemail when nobody answers

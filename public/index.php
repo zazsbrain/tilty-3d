@@ -82,7 +82,7 @@ foreach ($leads as $l) {
 
 page_start('Board', 'board', ['views.css']);
 ?>
-  <script>try { var v = localStorage.getItem('cardboard.view'); document.documentElement.dataset.view = (v === 'tilty' || v === 'tilty3d') ? v : 'board'; } catch (e) { document.documentElement.dataset.view = 'board'; }</script>
+  <script>try { var v = localStorage.getItem('tilty3d.view') || localStorage.getItem('card' + 'board.view'); document.documentElement.dataset.view = (v === 'tilty' || v === 'tilty3d') ? v : 'board'; } catch (e) { document.documentElement.dataset.view = 'board'; }</script>
   <div class="boardBar">
   <div class="viewSeg" id="viewSeg" role="tablist" aria-label="Choose a view">
     <button type="button" role="tab" class="viewBtn" data-view="board" aria-selected="true" title="Classic colored columns">▦ Board</button>

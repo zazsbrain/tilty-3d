@@ -9,7 +9,7 @@ function start_session(): void
     $secure = cfg()['secure_cookie'];
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-    session_name('cbcrm');
+    session_name('tilty3d'); // was 'cbcrm' before 0.7.0: existing sessions end once, people sign in again
     session_set_cookie_params([
         'lifetime' => 60 * 60 * 24 * 30,
         'path'     => '/',

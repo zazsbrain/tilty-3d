@@ -1,4 +1,6 @@
-# CardBoard CRM
+# Tilty 3D
+
+*(formerly CardBoard CRM; version 0.7.0 is the rename release.)*
 
 A phone-first board CRM for small teams. Each person or family is a card. Tap a stage to move it, tap the red dot to flag it, and tap the note to write the next step. Texts and voicemails can drop straight onto the right card (Twilio, optional).
 
@@ -14,7 +16,7 @@ A phone-first board CRM for small teams. Each person or family is a card. Tap a 
   - `rainbow-sales`: seven rainbow columns (New Lead → Waiting → Mockup Needed → Mockup in Progress → Mockup Delivered → Proposal → Closed, with Won/Lost).
 - **Secure by default.** Login is always on and CSRF tokens are checked on every change. Twilio webhooks verify `X-Twilio-Signature`. Data lives outside the web root.
 
-**Live demo:** <https://cardboard.askzaz.com>. Click **Try the demo**. No password is needed. It holds made-up data that resets every night.
+**Live demo:** <https://tilty3d.askzaz.com>. Click **Try the demo**. No password is needed. It holds made-up data that resets every night.
 
 **iPad, landscape: every stage is its own color, all side by side. The pills at the top show or hide columns, and cards can be dragged between columns**
 
@@ -46,41 +48,41 @@ curl -s "https://dns.google/resolve?name=crm.example.com&type=A"
 sudo apt-get update && sudo apt-get install -y --no-upgrade php-fpm php-cli php-mbstring git nginx certbot python3-certbot-nginx && php -v | head -1 && ls /run/php/
 ```
 
-**2. Download the app** to `/srv/cardboard-crm`:
+**2. Download the app** to `/srv/tilty-3d`:
 ```bash
-sudo git clone https://github.com/zazsbrain/cardboard-crm.git /srv/cardboard-crm && cd /srv/cardboard-crm && sudo cp config.example.php config.php
+sudo git clone https://github.com/zazsbrain/tilty-3d.git /srv/tilty-3d && cd /srv/tilty-3d && sudo cp config.example.php config.php
 ```
 
 **3. Create your password.** Type it when asked. It is not shown or saved.
 ```bash
-cd /srv/cardboard-crm && php tools/hash_password.php
+cd /srv/tilty-3d && php tools/hash_password.php
 ```
 It prints one line that starts with `'admin_password_hash' =>`. Keep it on screen for the next step. (Scripts can pipe the password in instead: `printf '%s\n' "$PASSWORD" | php tools/hash_password.php`.)
 
 **4. Edit the settings** ✏️:
 ```bash
-sudo nano /srv/cardboard-crm/config.php
+sudo nano /srv/tilty-3d/config.php
 ```
 Paste the password line over the empty `admin_password_hash` line. Set `name`, `timezone`, colors and `pipeline` (`care-placement` or `rainbow-sales`). Save with Ctrl-O, Enter, then Ctrl-X.
 
 **5. Lock down the files.** The web server can write only to `data/`, and `config.php` is private. Safe to run again after every update:
 ```bash
-cd /srv/cardboard-crm && sudo chown -R root:www-data . && sudo chmod -R u=rwX,g=rX,o= . && sudo chmod -R g+rwX data && sudo chmod 2770 data && sudo chmod 640 config.php
+cd /srv/tilty-3d && sudo chown -R root:www-data . && sudo chmod -R u=rwX,g=rX,o= . && sudo chmod -R g+rwX data && sudo chmod 2770 data && sudo chmod 640 config.php
 ```
 
 **6. Optional: try it with demo data** (made-up people and numbers). Skip this for a real install, or clear it later with step 9.
 ```bash
-cd /srv/cardboard-crm && sudo -u www-data php tools/seed_demo.php
+cd /srv/tilty-3d && sudo -u www-data php tools/seed_demo.php
 ```
 
 **7a. Get the HTTPS certificate** ✏️ (change `crm.example.com`). This backs up `/etc/nginx`, adds a small temporary HTTP-only site so certbot can prove you own the name, then gets the certificate. It does not touch your other sites.
 ```bash
-D=crm.example.com; sudo tar -czf /var/backups/nginx-backup-$(date +%Y%m%d_%H%M%S).tar.gz -C /etc nginx && printf 'server {\n    listen 80;\n    listen [::]:80;\n    server_name %s;\n    root /srv/cardboard-crm/public;\n    location / { return 404; }\n}\n' "$D" | sudo tee /etc/nginx/sites-available/cardboard-crm.conf >/dev/null && sudo ln -sf /etc/nginx/sites-available/cardboard-crm.conf /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx && sudo certbot certonly --nginx -d "$D"
+D=crm.example.com; sudo tar -czf /var/backups/nginx-backup-$(date +%Y%m%d_%H%M%S).tar.gz -C /etc nginx && printf 'server {\n    listen 80;\n    listen [::]:80;\n    server_name %s;\n    root /srv/tilty-3d/public;\n    location / { return 404; }\n}\n' "$D" | sudo tee /etc/nginx/sites-available/tilty-3d.conf >/dev/null && sudo ln -sf /etc/nginx/sites-available/tilty-3d.conf /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx && sudo certbot certonly --nginx -d "$D"
 ```
 
 **7b. Switch the site to the real config** ✏️ (same name). It fills in your domain and PHP version from `deploy/nginx.example.conf`, tests it, and puts the temporary file back if the test fails:
 ```bash
-D=crm.example.com; V=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;'); F=/etc/nginx/sites-available/cardboard-crm.conf; sudo cp $F /var/backups/cardboard-crm.conf.bak && sed -e "s/crm\.example\.com/$D/g" -e "s/php8\.3-fpm/php$V-fpm/" /srv/cardboard-crm/deploy/nginx.example.conf | sudo tee $F >/dev/null && { sudo nginx -t && sudo systemctl reload nginx && echo "OK: https://$D"; } || { sudo cp /var/backups/cardboard-crm.conf.bak $F; echo "nginx test failed, temporary config restored"; }
+D=crm.example.com; V=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;'); F=/etc/nginx/sites-available/tilty-3d.conf; sudo cp $F /var/backups/tilty-3d.conf.bak && sed -e "s/crm\.example\.com/$D/g" -e "s/php8\.3-fpm/php$V-fpm/" /srv/tilty-3d/deploy/nginx.example.conf | sudo tee $F >/dev/null && { sudo nginx -t && sudo systemctl reload nginx && echo "OK: https://$D"; } || { sudo cp /var/backups/tilty-3d.conf.bak $F; echo "nginx test failed, temporary config restored"; }
 ```
 Certbot renews the certificate on its own. Apache users: serve `public/` as the document root and keep everything else outside it.
 
@@ -88,7 +90,7 @@ Certbot renews the certificate on its own. Apache users: serve `public/` as the 
 
 **9. Start fresh after the demo.** This backs up first, then empties the data folder:
 ```bash
-cd /srv/cardboard-crm && sudo bash tools/backup.sh && sudo find data -type f ! -name .gitkeep -delete
+cd /srv/tilty-3d && sudo bash tools/backup.sh && sudo find data -type f ! -name .gitkeep -delete
 ```
 
 On an iPhone or iPad, open the site in Safari and use **Share → Add to Home Screen** to get an app icon.
@@ -115,7 +117,9 @@ For an API call, send JSON to `save.php` with the `X-CSRF-Token` header: `{"acti
 <img src="docs/screenshots/followups-due-filter-ipad.png" alt="The same board with the Due pill on: only overdue and due-today cards remain, columns keep their colors" width="640"> <img src="docs/screenshots/followups-sheet-iphone.png" alt="Follow-up bottom sheet on iPhone with Tomorrow, +3 days, Next Mon, Clear and a date field" width="260">
 
 ## Three views: Board, Tilty, Tilty 3D
-The switcher at the top left of the board (**Board | Tilty | Tilty 3D**) shows the same records three ways. Your choice is remembered in that browser (`localStorage`, key `cardboard.view`), and **Board** stays the default, so nothing changes for anyone until they switch. All three views share the stage pills, the **Due** pill and the same live records, and every change saves through `save.php` with the CSRF token, like any other edit. Switch back to Board and the change is already there. Both Tilty views read the stages, labels and colors from your `config.php` pipeline, so they work with 5 stages, 7 stages or your own preset.
+(The product is called Tilty 3D, and one of its three views shares the name: the product name is in the header, the view names are in the switcher.)
+
+The switcher at the top left of the board (**Board | Tilty | Tilty 3D**) shows the same records three ways. Your choice is remembered in that browser (`localStorage`, key `tilty3d.view`), and **Board** stays the default, so nothing changes for anyone until they switch. All three views share the stage pills, the **Due** pill and the same live records, and every change saves through `save.php` with the CSRF token, like any other edit. Switch back to Board and the change is already there. Both Tilty views read the stages, labels and colors from your `config.php` pipeline, so they work with 5 stages, 7 stages or your own preset.
 
 - **Board:** the classic colored columns.
 - **Tilty:** a diagonal slope. Left to right is the stage, bottom to top is **heat** (0-100). Healthy records climb the dashed 45° line. Hot early records sit up in **FAST TRACK ↗** (call them now). Late-stage records that have gone cold sink into **DRIFT ZONE ↘** (rescue them before they slip away). Drag a card anywhere on the slope to change its stage and heat in one save, or switch between **Momentum Slope** and **Diagonal Staircase**.
@@ -160,15 +164,15 @@ Each stage becomes a column in the color you give it (any `#rrggbb`; the header 
 
 ## Backups
 ```bash
-cd /srv/cardboard-crm && sudo bash tools/backup.sh
+cd /srv/tilty-3d && sudo bash tools/backup.sh
 ```
 This writes `backups/crm_data_<timestamp>.tar.gz`, plus a `.sha256` for the archive and one for each data file. To check a backup later:
 ```bash
-cd /srv/cardboard-crm/backups && sha256sum -c crm_data_*.tar.gz.sha256
+cd /srv/tilty-3d/backups && sha256sum -c crm_data_*.tar.gz.sha256
 ```
 
 ## Public demo mode (optional)
-Want a "try it" site like the [live demo](https://cardboard.askzaz.com)? Demo mode adds a **Try the demo** button to the login page. It signs a visitor in with no password, shows a banner saying the data is fake and resets nightly, and lets them use the board normally (move cards, add notes, create records). It is **off by default** (`'demo_mode' => false` in `config.example.php`).
+Want a "try it" site like the [live demo](https://tilty3d.askzaz.com)? Demo mode adds a **Try the demo** button to the login page. It signs a visitor in with no password, shows a banner saying the data is fake and resets nightly, and lets them use the board normally (move cards, add notes, create records). It is **off by default** (`'demo_mode' => false` in `config.example.php`).
 
 **Use it only on a separate, throwaway install.** The nightly reset replaces *all* data, so `tools/reset_demo.php` refuses to run unless `demo_mode` is on.
 
@@ -182,17 +186,17 @@ What demo visitors can and cannot do:
 
 **Turn it on** ✏️ (edit `config.php`, set `'demo_mode' => true`, and keep `'pipeline'` on the preset you want shown). Then load the demo data:
 ```bash
-sudo nano /srv/cardboard-crm/config.php
+sudo nano /srv/tilty-3d/config.php
 ```
 ```bash
-cd /srv/cardboard-crm && sudo -u www-data php tools/reset_demo.php
+cd /srv/tilty-3d && sudo -u www-data php tools/reset_demo.php
 ```
 
 **Reset every night at 3:00 AM (server time).** This adds one small file in `/etc/cron.d/` that runs the reset as the web user, and a log file. It touches no other cron job:
 ```bash
-sudo touch /var/log/cardboard-crm-demo-reset.log && sudo chown www-data:www-data /var/log/cardboard-crm-demo-reset.log && printf '0 3 * * * www-data %s /srv/cardboard-crm/tools/reset_demo.php >> /var/log/cardboard-crm-demo-reset.log 2>&1\n' "$(command -v php)" | sudo tee /etc/cron.d/cardboard-crm-demo >/dev/null && sudo chmod 644 /etc/cron.d/cardboard-crm-demo && cat /etc/cron.d/cardboard-crm-demo
+sudo touch /var/log/tilty-3d-demo-reset.log && sudo chown www-data:www-data /var/log/tilty-3d-demo-reset.log && printf '0 3 * * * www-data %s /srv/tilty-3d/tools/reset_demo.php >> /var/log/tilty-3d-demo-reset.log 2>&1\n' "$(command -v php)" | sudo tee /etc/cron.d/tilty-3d-demo >/dev/null && sudo chmod 644 /etc/cron.d/tilty-3d-demo && cat /etc/cron.d/tilty-3d-demo
 ```
-Server time is usually UTC. To use your own time zone, add a line `CRON_TZ=America/Los_Angeles` (any zone name) at the top of `/etc/cron.d/cardboard-crm-demo`. Check the last reset with `tail -3 /var/log/cardboard-crm-demo-reset.log`. To turn the demo off, set `'demo_mode' => false` and delete `/etc/cron.d/cardboard-crm-demo`.
+Server time is usually UTC. To use your own time zone, add a line `CRON_TZ=America/Los_Angeles` (any zone name) at the top of `/etc/cron.d/tilty-3d-demo`. Check the last reset with `tail -3 /var/log/tilty-3d-demo-reset.log`. To turn the demo off, set `'demo_mode' => false` and delete `/etc/cron.d/tilty-3d-demo`.
 
 ## Project layout
 ```

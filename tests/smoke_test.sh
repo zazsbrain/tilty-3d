@@ -182,7 +182,7 @@ HB="$(curl -s -b "$J" "$BASE/index.php")"
 echo "$HB" | grep -q 'id="viewSeg" role="tablist"'; ok $? "views: Board | Tilty | Tilty 3D switcher in the header"
 for v in board tilty tilty3d; do echo "$HB" | grep -q "class=\"viewBtn\" data-view=\"$v\""; ok $? "views: switcher has $v"; done
 echo "$HB" | grep -q 'data-view="board" aria-selected="true"' && echo "$HB" | grep -q 'data-view="tilty" aria-selected="false"'; ok $? "views: Board is selected by default (existing users see the classic board)"
-echo "$HB" | grep -q "localStorage.getItem('cardboard.view')"; ok $? "views: chosen view is read from localStorage (cardboard.view) before the page paints"
+echo "$HB" | grep -q "localStorage.getItem('tilty3d.view')"; ok $? "views: chosen view is read from localStorage (tilty3d.view) before the page paints"
 echo "$HB" | grep -q 'href="assets/views.css"' && echo "$HB" | grep -q 'src="assets/views.js"'; ok $? "views: views.css and views.js are loaded"
 echo "$HB" | grep -n 'assets/app.js\|assets/views.js' | head -2 | tr -d '\n' | grep -q 'app.js.*views.js'; ok $? "views: views.js loads after app.js"
 echo "$HB" | grep -q 'id="tvWrap"' && echo "$HB" | grep -q 'id="tBoard"' && echo "$HB" | grep -q '<canvas id="t3cv"' && echo "$HB" | grep -q 'id="insp"' && echo "$HB" | grep -q 'id="tweak" hidden'; ok $? "views: Tilty board, Tilty 3D canvas, inspector and (closed) Tweak drawer are in the page"

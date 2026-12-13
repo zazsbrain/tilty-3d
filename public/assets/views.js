@@ -1,4 +1,4 @@
-/* CardBoard CRM: the Board | Tilty | Tilty 3D view switcher.
+/* Tilty 3D: the Board | Tilty | Tilty 3D view switcher.
    Tilty is a 2D diagonal slope (stage left to right, heat bottom to top). Tilty 3D is a tilted orbit
    (stages ring inward toward the final stage, heat is height), drawn on a plain <canvas> with HTML cards.
    No libraries, no WebGL. Every view reads the same records, the same stages from config.php,
@@ -22,7 +22,19 @@
   var NOTE_LABEL = D.noteLabel || 'Next Step';
   var token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
   var root = document.documentElement;
-  var VIEW_KEY = 'cardboard.view', TW_KEY = 'cardboard.tweaks.v1', SEL_KEY = 'cardboard.selected', YAW_KEY = 'cardboard.t3yaw';
+  var NS = 'tilty3d.';
+  var VIEW_KEY = NS + 'view', TW_KEY = NS + 'tweaks.v1', SEL_KEY = NS + 'selected', YAW_KEY = NS + 't3yaw';
+  // Before 0.7.0 these four keys carried the product's old prefix. Move any saved value over once so nobody loses their view.
+  // The old prefix is split on purpose, so the retired name never appears in a served file.
+  (function migrateKeys() {
+    var old = 'card' + 'board.';
+    [[localStorage, 'view'], [localStorage, 'tweaks.v1'], [sessionStorage, 'selected'], [sessionStorage, 't3yaw']].forEach(function (p) {
+      try {
+        var v = p[0].getItem(old + p[1]);
+        if (v !== null) { if (p[0].getItem('tilty3d.' + p[1]) === null) p[0].setItem('tilty3d.' + p[1], v); p[0].removeItem(old + p[1]); }
+      } catch (e) {}
+    });
+  })();
   var HIDE_KEY = 'cbcrmHiddenColumns', DUE_KEY = 'cbcrmDueOnly'; // shared with the Board (app.js)
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

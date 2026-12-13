@@ -1,4 +1,4 @@
-/* CardBoard CRM: Board | Tilty | Tilty 3D view switcher and the two Tilty views. No external fonts or libraries. */
+/* Tilty 3D: Board | Tilty | Tilty 3D view switcher and the two Tilty views. No external fonts or libraries. */
 /* ---- header: view switcher + Tweak, on the same row as the stage pills ---- */
 .boardBar{display:flex;align-items:center;gap:8px;margin-top:9px;min-width:0}
 .boardBar .stagePills{margin-top:0;flex:1 1 auto;min-width:0}

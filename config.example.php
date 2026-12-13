@@ -1,6 +1,6 @@
 <?php
 /**
- * CardBoard CRM configuration.
+ * Tilty 3D configuration.
  *
  * Copy this file to config.php (git-ignored) and edit it:
  *     cp config.example.php config.php
@@ -10,7 +10,7 @@
  */
 return [
     // ---- Branding -------------------------------------------------------
-    'name'         => 'CardBoard CRM',          // [CRM_NAME] shown in the header and browser tab
+    'name'         => 'Tilty 3D',          // [CRM_NAME] shown in the header and browser tab
     'record_word'  => 'Lead',                   // what one card is called: Lead, Family, Client...
     'note_label'   => 'Next Step',              // title of the short note on each card
     'logo_url'     => '',                       // optional, e.g. 'assets/logo.png' (put the file in public/assets)

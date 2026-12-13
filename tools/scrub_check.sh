@@ -12,7 +12,7 @@
 # Public hosts that are meant to appear in the project (the live demo). Override with
 # SCRUB_ALLOW_PUBLIC="host1 host2" (space separated). Forks should set their own.
 set -uo pipefail
-ALLOW_PUBLIC="${SCRUB_ALLOW_PUBLIC:-cardboard.askzaz.com}"
+ALLOW_PUBLIC="${SCRUB_ALLOW_PUBLIC:-tilty3d.askzaz.com}"
 ROOT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 TS="$(date +%Y%m%d_%H%M%S)"
 OUTDIR="${SCRUB_REPORT_DIR:-/tmp}"
@@ -53,7 +53,7 @@ check "password_hash" '\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}|\$argon2id?\$[^ "]+
 check "phone"        '(\+?1[ .-]?)?\(?\b[2-9][0-9]{2}\)?[ .-]?[2-9][0-9]{2}[ .-]?[0-9]{4}\b' '555[ .)-]*01[0-9]{2}|:\+?1?555'
 check "email"        '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' '@example\.(com|org|net)|\.invalid|\.test'
 check "ipv4"         '\b([0-9]{1,3}\.){3}[0-9]{1,3}\b' '127\.0\.0\.1|0\.0\.0\.0'
-check "domain"       '\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|net|org|io|co|app|dev|us|info|biz|me|site|ai)\b' '(^|[/@.:])(cardboard\.askzaz\.com|example\.(com|org|net)|twilio\.com|api\.twilio\.com|www\.twilio\.com|php\.net|www\.php\.net|letsencrypt\.org|certbot\.eff\.org|github\.com|choosealicense\.com|opensource\.org|www\.w3\.org)\b'
+check "domain"       '\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|net|org|io|co|app|dev|us|info|biz|me|site|ai)\b' '(^|[/@.:])(tilty3d\.askzaz\.com|example\.(com|org|net)|twilio\.com|api\.twilio\.com|www\.twilio\.com|php\.net|www\.php\.net|letsencrypt\.org|certbot\.eff\.org|github\.com|choosealicense\.com|opensource\.org|www\.w3\.org)\b'
 check "home_or_root" '(/root/|/home/[a-z0-9_-]+/|/Users/[A-Za-z0-9_-]+/)'
 
 # Files where your own name is expected (the copyright line). Space-separated, relative paths.

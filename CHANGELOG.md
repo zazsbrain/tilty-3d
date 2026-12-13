@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 — renamed to Tilty 3D
+- The product, formerly CardBoard CRM, is now **Tilty 3D**. The header and browser tab read "Tilty 3D" (or "Tilty 3D Demo" on the public demo), and the default `name` in `config.example.php` and `src/config.php` is "Tilty 3D". Your own `config.php` keeps whatever name you set.
+- The three views are unchanged: **Board | Tilty | Tilty 3D**. Only the product name changed.
+- New home for the demo at <https://tilty3d.askzaz.com> and for the code at <https://github.com/zazsbrain/tilty-3d>. The old addresses forward to them.
+- Docs, deploy example and cron example use the new names: `/srv/tilty-3d`, `tilty-3d.conf`, `/etc/cron.d/tilty-3d-demo`, `/var/log/tilty-3d-demo-reset.log`. If you already run an older install, nothing has to move; only the names in the README changed.
+- Saved view settings keep working. The `localStorage` and `sessionStorage` keys for the view, Tweak drawer, selected card and 3D yaw now start with `tilty3d.`, and an old saved value is copied over the first time a browser opens the new version.
+- **One-time sign-out:** the PHP session cookie is now named `tilty3d` (it was `cbcrm`), so everyone signs in again once after upgrading. The demo's "Try the demo" button signs back in with no password.
+- New `VERSION` file (`0.7.0`).
+
 ## 0.6.0 — Board | Tilty | Tilty 3D view switcher and heat
 - New **Board | Tilty | Tilty 3D** switcher in the header, remembered per browser (`localStorage` key `cardboard.view`). Board stays the default.
 - **Tilty** (2D diagonal slope): stage ribbons angled at 45°, a dashed climb line, FAST TRACK ↗ and DRIFT ZONE ↘ areas, per-stage counts, Momentum Slope or Diagonal Staircase. Drag a card with mouse, pen or touch to change stage and heat in one save.

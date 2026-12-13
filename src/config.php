@@ -19,7 +19,7 @@ function cfg(): array
         exit("config.php must return an array.\n");
     }
     $defaults = [
-        'name' => 'CardBoard CRM', 'record_word' => 'Lead', 'note_label' => 'Next Step', 'logo_url' => '',
+        'name' => 'Tilty 3D', 'record_word' => 'Lead', 'note_label' => 'Next Step', 'logo_url' => '',
         'color_header' => '#1f2a44', 'color_accent' => '#f2b84b', 'color_bg' => '#f5f3ee',
         'timezone' => 'UTC', 'auto_refresh_seconds' => 30,
         'admin_user' => 'admin', 'admin_password_hash' => '', 'secure_cookie' => 'auto',
