@@ -64,8 +64,31 @@ function card(array $lead, array $stages, string $today): void
 <?php
 }
 
-page_start('Board', 'board');
+// Everything the Tilty and Tilty 3D views need, from the same records and the same pipeline config.
+$stageIds = array_keys($stages);
+$viewData = ['today' => $today, 'noteLabel' => cfg()['note_label'], 'recordWord' => cfg()['record_word'], 'stages' => [], 'leads' => []];
+foreach ($stages as $st) {
+    $viewData['stages'][] = ['id' => $st['id'], 'label' => $st['label'], 'emoji' => $st['emoji'], 'color' => $st['color'], 'on' => on_color($st['color'])];
+}
+foreach ($leads as $l) {
+    $fu = followup_info($l['followup_at'] ?? null, $today);
+    $viewData['leads'][] = [
+        'id' => (string)$l['id'], 'name' => (string)($l['name'] ?? ''), 'company' => (string)($l['company'] ?? ''),
+        'stage' => stage_of($l), 'urgent' => !empty($l['urgent']), 'followup' => $fu['date'] ?? '',
+        'heat' => heat_of($l, $stageIds, $today), 'heatSet' => heat_is_set($l), 'note' => (string)($l['note'] ?? ''),
+        'outcome' => (string)($l['outcome'] ?? ''),
+    ];
+}
+
+page_start('Board', 'board', ['views.css']);
 ?>
+  <script>try { var v = localStorage.getItem('cardboard.view'); document.documentElement.dataset.view = (v === 'tilty' || v === 'tilty3d') ? v : 'board'; } catch (e) { document.documentElement.dataset.view = 'board'; }</script>
+  <div class="boardBar">
+  <div class="viewSeg" id="viewSeg" role="tablist" aria-label="Choose a view">
+    <button type="button" role="tab" class="viewBtn" data-view="board" aria-selected="true" title="Classic colored columns">▦ Board</button>
+    <button type="button" role="tab" class="viewBtn" data-view="tilty" aria-selected="false" title="Diagonal slope: stage left to right, heat bottom to top">↗ Tilty</button>
+    <button type="button" role="tab" class="viewBtn" data-view="tilty3d" aria-selected="false" title="Tilted 3D orbit: stages ring the final stage, heat is height">◎ Tilty 3D</button>
+  </div>
   <nav class="stagePills" id="stagePills" aria-label="Show or hide columns">
     <button type="button" class="pill pillDue<?= $anyOverdue ? ' hasOverdue' : '' ?>" data-toggle="due" aria-pressed="false" title="Show only follow-ups that are overdue or due today">Due <span class="n"><?= $dueCount ?></span></button>
     <?php foreach ($stages as $st): ?>
@@ -73,6 +96,8 @@ page_start('Board', 'board');
     <?php endforeach; ?>
     <button type="button" class="pill pillAll" data-toggle="all" aria-pressed="true">All <span class="n"><?= count($leads) ?></span></button>
   </nav>
+  <button type="button" class="tweakBtn" id="tweakBtn" aria-expanded="false" aria-controls="tweak" title="Look and feel of the Tilty views">⚙ Tweak</button>
+  </div>
 </header>
 
 <main class="columns" id="columns" style="--n:<?= count($stages) ?>">
@@ -87,6 +112,20 @@ page_start('Board', 'board');
   <?php endforeach; ?>
 </div>
 </main>
+
+<section class="tvWrap" id="tvWrap" aria-label="Tilty views">
+  <div class="tvBar" id="tvBar"></div>
+  <aside class="tweak" id="tweak" hidden aria-label="Tweak the Tilty views"><div id="tweakBody"></div></aside>
+  <div class="tvStage tvTilty" id="tiltyStage"><div class="tBoard" id="tBoard"></div></div>
+  <div class="tvStage tv3d" id="t3Stage">
+    <canvas id="t3cv" aria-hidden="true"></canvas>
+    <div class="t3cards" id="t3cards"></div>
+    <div class="t3zoom"><button type="button" id="t3zoomIn" aria-label="Zoom in">+</button><button type="button" id="t3zoomOut" aria-label="Zoom out">−</button></div>
+    <div class="t3legend" aria-hidden="true"><span><i class="up"></i>Hot floats above</span><span><i class="dn"></i>Cold sinks below</span><span><i class="due"></i>Due / overdue halo</span></div>
+  </div>
+  <section class="insp" id="insp" aria-live="polite"></section>
+</section>
+<script type="application/json" id="crmData"><?= json_encode($viewData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
 
 <div class="shade" id="shade"></div>
 <div class="sheet" id="noteSheet" role="dialog" aria-modal="true">
@@ -108,4 +147,4 @@ page_start('Board', 'board');
 </div>
 <script>window.CRM_TODAY = <?= json_encode($today) ?>;</script>
 <script>window.CRM_REFRESH = <?= max(0, cfg()['auto_refresh_seconds']) ?>;</script>
-<?php page_end();
+<?php page_end(['views.js']);

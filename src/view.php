@@ -56,7 +56,8 @@ function human_time(?string $iso): string
     return date(date('Y', $ts) === date('Y', $now) ? 'M j' : 'M j, Y', $ts);
 }
 
-function page_start(string $title, string $active = ''): void
+/** $css: extra stylesheets in public/assets (for example ['views.css']). */
+function page_start(string $title, string $active = '', array $css = []): void
 {
     $c = cfg();
     $vars = sprintf('--header:%s;--accent:%s;--bg:%s;', h($c['color_header']), h($c['color_accent']), h($c['color_bg']));
@@ -67,8 +68,11 @@ function page_start(string $title, string $active = ''): void
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="csrf-token" content="<?= is_logged_in() ? h(csrf_token()) : '' ?>">
 <meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,">
 <title><?= h($title) ?> · <?= h($c['name']) ?></title>
 <link rel="stylesheet" href="assets/app.css">
+<?php foreach ($css as $f): ?><link rel="stylesheet" href="assets/<?= h(basename((string)$f)) ?>">
+<?php endforeach; ?>
 <style>:root{<?= $vars ?>}</style>
 </head>
 <body>
@@ -89,12 +93,15 @@ function page_start(string $title, string $active = ''): void
 <?php
 }
 
-function page_end(): void
+/** $js: extra scripts in public/assets, loaded after app.js (for example ['views.js']). */
+function page_end(array $js = []): void
 {
     ?>
 <div class="toast" id="toast">Saved ✓</div>
 <script src="assets/followup.js"></script>
 <script src="assets/app.js"></script>
+<?php foreach ($js as $f): ?><script src="assets/<?= h(basename((string)$f)) ?>"></script>
+<?php endforeach; ?>
 </body>
 </html>
 <?php

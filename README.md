@@ -7,6 +7,7 @@ A phone-first board CRM for small teams. Each person or family is a card. Tap a 
 - **Show or hide columns.** The pill bar at the top (stage name, colored dot, count, plus **All**) turns each column on or off. Tap several pills; the columns that stay expand to fill the width. Your choice is remembered in that browser. The pills are buttons, so they work with touch, mouse and keyboard.
 - **Move cards two ways.** Pick a stage in the dropdown on a card, or drag the card to another column (mouse, pen or touch: on a phone or iPad press and hold the card for a moment, then drag). The target column lights up. You cannot drop a card into a hidden column, but the dropdown still offers every stage.
 - **Follow-up dates.** Give any card a follow-up date in two taps: **Tomorrow**, **+3 days**, **Next Mon**, **Clear**, or any date from the date picker. Cards show a red **Overdue · Dec 9** badge, an amber **Due today** badge, or a quiet **Follow-up · Dec 14** badge. The **Due** pill at the top (with a count) shows only the cards that are overdue or due today, in every column, until you tap it again. See [Follow-up dates](#follow-up-dates).
+- **Three ways to look: Board, Tilty, Tilty 3D.** Switch from the classic columns to **Tilty**, a diagonal slope where hot early leads stand out in Fast Track and cooling late deals sink into the Drift Zone, or **Tilty 3D**, a tilted orbit where stages ring a glowing core and heat is height. Drag, tap, change the stage and edit notes right there. Same records, same pills, no extra installs. See [Three views](#three-views-board-tilty-tilty-3d).
 - **Color-coded columns.** Every stage is its own column with its own color, so you see the whole pipeline at a glance. On an iPad in landscape all columns sit side by side. On an iPhone you swipe sideways, one column at a time, and each column's colored header stays at the top as you scroll.
 - **Config-driven.** Name, colors, timezone, phone numbers and pipeline stages (labels and a color for each) are all set in one `config.php`. It ships with two presets:
   - `care-placement`: New → Contacted → Consult → Placed → Done, five columns (green, blue, purple, teal, grey).
@@ -113,6 +114,22 @@ For an API call, send JSON to `save.php` with the `X-CSRF-Token` header: `{"acti
 
 <img src="docs/screenshots/followups-due-filter-ipad.png" alt="The same board with the Due pill on: only overdue and due-today cards remain, columns keep their colors" width="640"> <img src="docs/screenshots/followups-sheet-iphone.png" alt="Follow-up bottom sheet on iPhone with Tomorrow, +3 days, Next Mon, Clear and a date field" width="260">
 
+## Three views: Board, Tilty, Tilty 3D
+The switcher at the top left of the board (**Board | Tilty | Tilty 3D**) shows the same records three ways. Your choice is remembered in that browser (`localStorage`, key `cardboard.view`), and **Board** stays the default, so nothing changes for anyone until they switch. All three views share the stage pills, the **Due** pill and the same live records, and every change saves through `save.php` with the CSRF token, like any other edit. Switch back to Board and the change is already there. Both Tilty views read the stages, labels and colors from your `config.php` pipeline, so they work with 5 stages, 7 stages or your own preset.
+
+- **Board:** the classic colored columns.
+- **Tilty:** a diagonal slope. Left to right is the stage, bottom to top is **heat** (0-100). Healthy records climb the dashed 45° line. Hot early records sit up in **FAST TRACK ↗** (call them now). Late-stage records that have gone cold sink into **DRIFT ZONE ↘** (rescue them before they slip away). Drag a card anywhere on the slope to change its stage and heat in one save, or switch between **Momentum Slope** and **Diagonal Staircase**.
+- **Tilty 3D:** a tilted orbit. Each stage is a colored ring that spirals in toward a glowing core (your last stage). Height is heat: hot cards float above the rings on stems, cold cards sink below on dashed stems, and due or overdue follow-ups pulse amber or red. Drag to spin and tilt, pinch or use +/− to zoom, or pick a camera: **Edge-On Heat** (the default, on a white **Clean Light** background), **3D Tilt**, **Top-Down Orbit** or **Reset**. It is drawn on a plain `<canvas>` with HTML cards: no WebGL and no libraries.
+- **Selecting:** the card you tap is easy to spot. In Tilty 3D it grows, jumps to the front with a thick colored border, glow and a "Selected" pill, gets a bold stem and a double target ring on its orbit, and the other cards fade slightly. In Tilty it gets a thick border and a glow.
+- **Inspector:** tap a card in either Tilty view to open it below the view. It has a **Stage** dropdown, **Advance ↗ / Step back ↙** (in 3D: **Pull Inward → / Push Outward ←**), **Heat up / Cool down** (**Lift Heat / Sink**), **Auto heat**, **Flag urgent**, **Follow-up…** (the same follow-up sheet as the board), a **Next Step notes** box with **Save note**, and a link to the full record page.
+- **Tweak:** the ⚙ Tweak button (Tilty views only) changes the background theme, how dates show, the diagonal tilt, the 3D pitch and roll, auto-orbit, and Floating Cards or Compact Orbs. These settings are saved in that browser only.
+
+**Heat** is an optional whole number from 0 to 100 on each record. Records without one need no migration: the CRM works out a heat from the stage (18 for the first stage up to 85 for the last), plus 15 when the record is urgent, plus 12 when its follow-up is overdue or 8 when it is due today. Nothing is written to your data until someone sets a heat. For an API call, send JSON to `save.php` with the `X-CSRF-Token` header: `{"action":"heat","id":"<record id>","heat":72}`, optionally with `"status":"<stage id>"` to move the stage in the same save. Use `null` or `""` to go back to automatic heat. Anything that is not a whole number from 0 to 100 (`-5`, `105`, `50.5`, `"hot"`) is refused with HTTP 400. The lead page has a Heat field too, and demo visitors share the same save limits.
+
+<img src="docs/screenshots/view-tilty-ipad.png" alt="Tilty view on iPad: colored stage ribbons on a 45 degree slope, Fast Track and Drift Zone, and the inspector with a Stage dropdown and notes" width="640">
+
+<img src="docs/screenshots/view-tilty3d-ipad.png" alt="Tilty 3D view on iPad: tilted colored stage rings around a glowing core, hot cards floating above on stems, Clean Light background" width="640">
+
 ## Calls, texts and voicemail (optional)
 See [docs/twilio.md](docs/twilio.md). In short: set `public_base_url`, `twilio_auth_token`, `twilio_number` and (optionally) `forward_to_number` in `config.php`. Then point your Twilio number's webhooks at:
 
@@ -180,9 +197,9 @@ Server time is usually UTC. To use your own time zone, add a line `CRON_TZ=Ameri
 ## Project layout
 ```
 public/          the only folder the web server serves (pages, assets, webhooks/)
-src/             shared PHP: config, storage, login + CSRF, demo mode, follow-up dates, Twilio checks, views
+src/             shared PHP: config, storage, login + CSRF, demo mode, follow-up dates, heat, Twilio checks, views
 tools/           hash_password.php, seed_demo.php, reset_demo.php, backup.sh, scrub_check.sh
-tests/           smoke_test.sh (end-to-end test against PHP's built-in server), followup_unit_test.php, followup_presets_test.js
+tests/           smoke_test.sh (end-to-end test against PHP's built-in server), followup_unit_test.php, heat_unit_test.php, followup_presets_test.js
 deploy/          nginx example
 docs/            Twilio guide, screenshots
 data/            your records (git-ignored; only .gitkeep is committed)
@@ -196,6 +213,8 @@ bash tests/smoke_test.sh care-placement && bash tests/smoke_test.sh rainbow-sale
 Each run lints every PHP file and starts a throwaway server with synthetic data. It then tests login, the board, the lead page, notes, stage changes, CSRF rejection and signed or unsigned Twilio webhooks. It also runs the app twice more: with demo mode off (nothing demo-related is reachable) and with demo mode on (demo sign-in, banner, limits, admin-only pages closed, escaping of hostile text, Twilio off, nightly reset). It also runs the follow-up unit tests (date validation, overdue / today / upcoming, records without a date, the demo seed's relative dates) and, when Node is installed, `tests/followup_presets_test.js` (Tomorrow, +3 days, Next Mon, badge wording). It prints the path of a timestamped TXT report and PASS or FAIL.
 
 You can run the follow-up tests on their own: `php tests/followup_unit_test.php` and `node tests/followup_presets_test.js`.
+
+The heat tests (0-100 validation, automatic heat, records without a heat, any number of stages) run the same way: `php tests/heat_unit_test.php`. The smoke test also checks the heat API (valid values, HTTP 400 for bad ones, CSRF 403, stage and heat in one save, demo mode) and the Board | Tilty | Tilty 3D switcher markup.
 
 ## Before you publish a fork
 ```bash

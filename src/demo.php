@@ -90,7 +90,7 @@ function demo_banner(): string
  */
 function demo_guard(string $action, array $in): array
 {
-    $allowed = ['create', 'status', 'urgent', 'note', 'followup', 'add_note', 'add_contact', 'update', 'attach', 'create_from_item'];
+    $allowed = ['create', 'status', 'urgent', 'note', 'followup', 'heat', 'add_note', 'add_contact', 'update', 'attach', 'create_from_item'];
     if (!in_array($action, $allowed, true)) {
         demo_deny('That action is not available in the demo.');
     }
@@ -106,7 +106,7 @@ function demo_guard(string $action, array $in): array
     // Cap text lengths. Everything is also escaped on output.
     $max = cfg()['demo_max_text'];
     $caps = ['name' => 80, 'company' => 80, 'phone' => 30, 'email' => 80, 'contact_name' => 80, 'contact_role' => 40,
-             'contact_phone' => 30, 'followup_at' => 40, 'note' => $max, 'body' => $max, 'summary' => $max, 'status' => 40, 'outcome' => 40,
+             'contact_phone' => 30, 'followup_at' => 40, 'heat' => 8, 'note' => $max, 'body' => $max, 'summary' => $max, 'status' => 40, 'outcome' => 40,
              'id' => 80, 'item_id' => 80, 'lead_id' => 80];
     foreach ($in as $k => $v) {
         if (is_array($v)) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end smoke test with synthetic data in a temporary folder. Never touches config.php or data/.
 # Usage: bash tests/smoke_test.sh [care-placement|rainbow-sales]
-# Also runs tests/followup_unit_test.php and (when node is installed) tests/followup_presets_test.js.
+# Also runs tests/followup_unit_test.php, tests/heat_unit_test.php and (when node is installed) tests/followup_presets_test.js.
 # Prints the path of a timestamped TXT report, then PASS or FAIL.
 set -u   # no pipefail on purpose: "curl | grep -q" gets SIGPIPE when grep exits early and would fail randomly
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -43,6 +43,7 @@ for f in $(cd "$ROOT" && find . -name '*.php' ! -path './.git/*' | sort); do
 done
 php "$ROOT/tools/seed_demo.php" "$PRESET" >/dev/null; ok $? "seed demo data"
 php "$ROOT/tests/followup_unit_test.php" > "$TMP/fu_unit.txt" 2>&1; ok $? "follow-ups: unit tests (dates, states, seed dates) pass"
+php "$ROOT/tests/heat_unit_test.php" > "$TMP/heat_unit.txt" 2>&1; ok $? "heat: unit tests (0..100 validation, automatic heat, records without heat) pass"
 if command -v node >/dev/null 2>&1; then node "$ROOT/tests/followup_presets_test.js" > "$TMP/fu_js.txt" 2>&1; ok $? "follow-ups: JS preset tests (Tomorrow, +3 days, Next Mon, badges) pass"; else log "SKIP  JS preset tests (node not installed)"; fi
 
 php -S 127.0.0.1:$PORT -t "$ROOT/public" >"$TMP/server.log" 2>&1 &
@@ -176,6 +177,58 @@ php -r 'require "'"$ROOT"'/src/bootstrap.php"; lead_update("'$LEAD_FU'", functio
 [ "$(code -b "$J" "$BASE/index.php")" = 200 ] && [ "$(code -b "$J" "$BASE/lead.php?id=$LEAD_FU")" = 200 ]; ok $? "follow-ups: a bad value in the data file is ignored, board and lead page still load"
 php -r 'require "'"$ROOT"'/src/bootstrap.php"; lead_update("'$LEAD_FU'", function(array &$l){ unset($l["followup_at"]); });'
 
+# ---- Heat (0-100) for the Tilty views, and the Board | Tilty | Tilty 3D switcher ----
+HB="$(curl -s -b "$J" "$BASE/index.php")"
+echo "$HB" | grep -q 'id="viewSeg" role="tablist"'; ok $? "views: Board | Tilty | Tilty 3D switcher in the header"
+for v in board tilty tilty3d; do echo "$HB" | grep -q "class=\"viewBtn\" data-view=\"$v\""; ok $? "views: switcher has $v"; done
+echo "$HB" | grep -q 'data-view="board" aria-selected="true"' && echo "$HB" | grep -q 'data-view="tilty" aria-selected="false"'; ok $? "views: Board is selected by default (existing users see the classic board)"
+echo "$HB" | grep -q "localStorage.getItem('cardboard.view')"; ok $? "views: chosen view is read from localStorage (cardboard.view) before the page paints"
+echo "$HB" | grep -q 'href="assets/views.css"' && echo "$HB" | grep -q 'src="assets/views.js"'; ok $? "views: views.css and views.js are loaded"
+echo "$HB" | grep -n 'assets/app.js\|assets/views.js' | head -2 | tr -d '\n' | grep -q 'app.js.*views.js'; ok $? "views: views.js loads after app.js"
+echo "$HB" | grep -q 'id="tvWrap"' && echo "$HB" | grep -q 'id="tBoard"' && echo "$HB" | grep -q '<canvas id="t3cv"' && echo "$HB" | grep -q 'id="insp"' && echo "$HB" | grep -q 'id="tweak" hidden'; ok $? "views: Tilty board, Tilty 3D canvas, inspector and (closed) Tweak drawer are in the page"
+echo "$HB" | CRM_ROOT="$ROOT" php -r 'require getenv("CRM_ROOT")."/src/bootstrap.php"; $h=stream_get_contents(STDIN); if(!preg_match("#<script type=\"application/json\" id=\"crmData\">(.*?)<\/script>#s",$h,$m)) exit(1); $d=json_decode($m[1],true); if(!is_array($d)) exit(2); $p=pipeline()["stages"]; if(array_column($d["stages"],"id")!==array_keys($p) || array_column($d["stages"],"color")!==array_column(array_values($p),"color")) exit(3); if(count($d["leads"])!==count(leads_all())) exit(4); foreach($d["leads"] as $l){ if(!is_int($l["heat"]) || $l["heat"]<0 || $l["heat"]>100 || !isset($p[$l["stage"]])) exit(5);} exit(0);'; ok $? "views: page data has every config stage (ids + colors, $NSTAGES) and every record with a heat 0-100"
+! grep -qE "'(new|contacted|consult|placed|done|waiting|proposal|closed|won)'" "$ROOT/public/assets/views.js"; ok $? "views: no stage ids hardcoded in views.js (stages come from config.php)"
+! grep -qiE "getContext\(['\"](webgl|experimental-webgl)" "$ROOT/public/assets/views.js" && grep -q "getContext('2d')" "$ROOT/public/assets/views.js" && [ -z "$(grep -ohE 'https?://[^"'"'"' )]+' "$ROOT/public/assets/views.js" "$ROOT/public/assets/views.css" | grep -v '^http://www.w3.org/2000/svg$')" ]; ok $? "views: plain 2D canvas (no WebGL) and no external URLs (zero dependencies)"
+grep -q 'Edge-On Heat' "$ROOT/public/assets/views.js" && grep -q "theme: 'light'" "$ROOT/public/assets/views.js" && grep -q 'pitch: 14, roll: -6' "$ROOT/public/assets/views.js"; ok $? "views: Tilty 3D defaults to Clean Light + Edge-On Heat (14 / -6 / -24)"
+php -r 'require "'"$ROOT"'/src/bootstrap.php"; $ids=array_keys(pipeline()["stages"]); $n=count($ids); $fast=false; $drift=false; foreach (leads_all() as $l) { if (!heat_is_set($l)) exit(1); $i=array_search($l["status"],$ids,true); $d=$l["heat"]-heat_baseline((int)$i,$n); if ($i===0 && $d>=18) $fast=true; if ($i>0 && $i<$n-1 && $d<=-18) $drift=true; } exit($fast && $drift ? 0 : 2);'; ok $? "heat: demo seed has a heat on every record, a hot first-stage Fast Track lead and a cooled late-stage Drift Zone lead"
+heat_data() { php -r 'require "'"$ROOT"'/src/bootstrap.php"; $l=lead_find($argv[1]); echo array_key_exists("heat",$l) ? json_encode($l["heat"]) : "(none)";' "$1"; }
+stage_data() { php -r 'require "'"$ROOT"'/src/bootstrap.php"; echo lead_find($argv[1])["status"] ?? "";' "$1"; }
+HR="$(post_json "$CSRF" '{"action":"create","name":"Heat Test Record"}')"
+HID="$(echo "$HR" | grep -o '"id":"[a-z0-9_]*"' | sed 's/"id":"//; s/"//')"
+[ -n "$HID" ] && [ "$(heat_data "$HID")" = "(none)" ]; ok $? "heat: a new record has no heat key (automatic heat, no migration)"
+curl -s -b "$J" "$BASE/index.php" | grep -q "\"id\":\"$HID\"[^}]*\"heat\":18,\"heatSet\":false"; ok $? "heat: record without heat shows automatic heat 18 (first stage) on the page"
+for v in 0 50 100; do
+  R="$(post_json "$CSRF" "{\"action\":\"heat\",\"id\":\"$HID\",\"heat\":$v}")"
+  echo "$R" | grep -q '"ok":true' && echo "$R" | grep -q "\"heat\":$v,\"heat_set\":true" && [ "$(heat_data "$HID")" = "$v" ]; ok $? "heat: $v saves, is echoed back and is in the data file"
+done
+post_json "$CSRF" "{\"action\":\"heat\",\"id\":\"$HID\",\"heat\":\"42\"}" | grep -q '"ok":true' && [ "$(heat_data "$HID")" = 42 ]; ok $? "heat: digit string \"42\" (from a form) saves as the number 42"
+for bad in -1 -5 101 105 '"hot"' '"abc"' 50.5 true '[50]' '"50abc"' '"-1"' '" 50"'; do
+  [ "$(fu_code "{\"action\":\"heat\",\"id\":\"$HID\",\"heat\":$bad}")" = 400 ]; ok $? "heat: $bad is refused (400)"
+done
+[ "$(heat_data "$HID")" = 42 ]; ok $? "heat: refused values changed nothing"
+[ "$(fu_code "{\"action\":\"heat\",\"id\":\"$HID\"}")" = 400 ]; ok $? "heat: request without heat is refused (400), never resets by accident"
+[ "$(fu_code '{"action":"heat","id":"nope","heat":50}')" = 400 ]; ok $? "heat: unknown record is refused (400)"
+[ "$(code -b "$J" -H 'Content-Type: application/json' -d "{\"action\":\"heat\",\"id\":\"$HID\",\"heat\":90}" "$BASE/save.php")" = 403 ]; ok $? "heat: save without CSRF token is refused (403)"
+[ "$(heat_data "$HID")" = 42 ]; ok $? "heat: refused CSRF save changed nothing"
+R="$(post_json "$CSRF" "{\"action\":\"heat\",\"id\":\"$HID\",\"status\":\"$LAST_STAGE\",\"heat\":77}")"
+echo "$R" | grep -q "\"heat\":77,\"heat_set\":true,\"status\":\"$LAST_STAGE\"" && [ "$(heat_data "$HID")" = 77 ] && [ "$(stage_data "$HID")" = "$LAST_STAGE" ]; ok $? "heat: stage + heat move together in one save (Tilty drag and drop)"
+php -r 'require "'"$ROOT"'/src/bootstrap.php"; $t=array_column(lead_find($argv[1])["timeline"] ?? [], "type"); exit(in_array("Stage",$t,true) ? 0 : 1);' "$HID"; ok $? "heat: the stage move is logged on the timeline"
+[ "$(fu_code "{\"action\":\"heat\",\"id\":\"$HID\",\"status\":\"not_a_stage\",\"heat\":10}")" = 400 ] && [ "$(heat_data "$HID")" = 77 ] && [ "$(stage_data "$HID")" = "$LAST_STAGE" ]; ok $? "heat: unknown stage is refused (400) and nothing changes"
+post_json "$CSRF" "{\"action\":\"status\",\"id\":\"$HID\",\"status\":\"$(php -r 'require "'"$ROOT"'/src/bootstrap.php"; echo pipeline()["default"];')\"}" >/dev/null
+[ "$(heat_data "$HID")" = 77 ]; ok $? "heat: a normal stage change keeps the saved heat"
+R="$(post_json "$CSRF" "{\"action\":\"heat\",\"id\":\"$HID\",\"heat\":null}")"
+echo "$R" | grep -q '"heat_set":false' && [ "$(heat_data "$HID")" = "(none)" ]; ok $? "heat: null goes back to automatic heat (key removed)"
+post_json "$CSRF" "{\"action\":\"heat\",\"id\":\"$HID\",\"heat\":60}" >/dev/null
+post_json "$CSRF" "{\"action\":\"heat\",\"id\":\"$HID\",\"heat\":\"\"}" | grep -q '"ok":true' && [ "$(heat_data "$HID")" = "(none)" ]; ok $? "heat: empty string goes back to automatic heat"
+[ "$(code -b "$J" --data-urlencode "csrf=$CSRF" --data-urlencode action=update --data-urlencode id=$HID --data-urlencode "name=Heat Form" --data-urlencode heat=33 "$BASE/save.php")" = 303 ] && [ "$(heat_data "$HID")" = 33 ]; ok $? "heat: lead page form saves heat 33"
+curl -s -b "$J" "$BASE/lead.php?id=$HID" | grep -q 'name="heat" type="number" min="0" max="100" step="1" inputmode="numeric" value="33"'; ok $? "heat: lead page shows the saved heat"
+[ "$(code -b "$J" --data-urlencode "csrf=$CSRF" --data-urlencode action=update --data-urlencode id=$HID --data-urlencode "name=Should Not Save" --data-urlencode heat=150 "$BASE/save.php")" = 400 ]; ok $? "heat: lead form with heat 150 is refused (400)"
+php -r 'require "'"$ROOT"'/src/bootstrap.php"; exit(lead_find($argv[1])["name"] === "Heat Form" ? 0 : 1);' "$HID" && [ "$(heat_data "$HID")" = 33 ]; ok $? "heat: refused form saved nothing else either"
+[ "$(code -b "$J" --data-urlencode "csrf=$CSRF" --data-urlencode action=update --data-urlencode id=$HID --data-urlencode "heat=" "$BASE/save.php")" = 303 ] && [ "$(heat_data "$HID")" = "(none)" ]; ok $? "heat: empty heat field in the form means automatic heat"
+php -r 'require "'"$ROOT"'/src/bootstrap.php"; lead_update($argv[1], function(array &$l){ $l["heat"]="garbage"; });' "$HID"
+[ "$(code -b "$J" "$BASE/index.php")" = 200 ] && curl -s -b "$J" "$BASE/index.php" | grep -q "\"id\":\"$HID\"[^}]*\"heat\":18,\"heatSet\":false"; ok $? "heat: a bad value in the data file is ignored (automatic heat), board still loads"
+php -r 'require "'"$ROOT"'/src/bootstrap.php"; lead_update($argv[1], function(array &$l){ unset($l["heat"]); });' "$HID"
+
 # Twilio webhook: unsigned rejected, signed accepted, known number lands on the timeline.
 [ "$(code -b "$J" --data-urlencode "csrf=$CSRF" --data-urlencode action=add_contact --data-urlencode id=demo_002 --data-urlencode contact_name=Test --data-urlencode contact_role=Helper --data-urlencode "contact_phone=(213) 555-0177" "$BASE/save.php")" = 303 ]; ok $? "add contact"
 [ "$(code -d 'From=%2B12135550177&Body=hi' "$BASE/webhooks/twilio_sms.php")" = 403 ]; ok $? "unsigned Twilio webhook rejected (403)"
@@ -255,6 +308,10 @@ dpost "{\"action\":\"followup\",\"id\":\"demo_004\",\"followup_at\":\"$(date -d 
 [ "$(c2 -b "$DJ2" -H 'Content-Type: application/json' -H "X-CSRF-Token: $DCS" -d '{"action":"followup","id":"demo_004","followup_at":"2026-02-30"}' "$BASE2/save.php")" = 400 ]; ok $? "demo user: invalid follow-up date is refused (400)"
 [ "$(c2 -b "$DJ2" -H 'Content-Type: application/json' -H "X-CSRF-Token: $DCS" -d '{"action":"followup","id":"demo_004","followup_at":"2030-01-01xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}' "$BASE2/save.php")" = 400 ]; ok $? "demo user: over-long follow-up text is refused (400), not trimmed into a date"
 [ "$(c2 -b "$DJ2" -H 'Content-Type: application/json' -d '{"action":"followup","id":"demo_004","followup_at":"2030-01-01"}' "$BASE2/save.php")" = 403 ]; ok $? "demo user: follow-up without CSRF token is refused (403)"
+dpost '{"action":"heat","id":"demo_004","status":"'"$(CRM_CONFIG="$TMP/config_demo.php" php -r 'require "'"$ROOT"'/src/bootstrap.php"; echo array_keys(pipeline()["stages"])[1];')"'","heat":64}' | grep -q '"ok":true'; ok $? "demo user can move a card on the Tilty slope (heat action allowed)"
+[ "$(c2 -b "$DJ2" -H 'Content-Type: application/json' -H "X-CSRF-Token: $DCS" -d '{"action":"heat","id":"demo_004","heat":105}' "$BASE2/save.php")" = 400 ]; ok $? "demo user: out-of-range heat is refused (400)"
+[ "$(c2 -b "$DJ2" -H 'Content-Type: application/json' -H "X-CSRF-Token: $DCS" -d '{"action":"heat","id":"demo_004","heat":"100000000000"}' "$BASE2/save.php")" = 400 ]; ok $? "demo user: over-long heat text is refused (400)"
+[ "$(c2 -b "$DJ2" -H 'Content-Type: application/json' -d '{"action":"heat","id":"demo_004","heat":50}' "$BASE2/save.php")" = 403 ]; ok $? "demo user: heat without CSRF token is refused (403)"
 dpost '{"action":"followup","id":"demo_004","followup_at":null}' | grep -q '"ok":true'; ok $? "demo user can clear a follow-up date"
 # admin-only things are closed to the demo user
 [ "$(c2 -b "$DJ2" "$BASE2/admin.php")" = 403 ]; ok $? "demo user gets 403 on admin.php"

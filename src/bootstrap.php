@@ -10,6 +10,7 @@ require __DIR__ . '/auth.php';
 require __DIR__ . '/demo.php';
 require __DIR__ . '/twilio.php';
 require __DIR__ . '/followup.php';
+require __DIR__ . '/heat.php';
 require __DIR__ . '/leads.php';
 require __DIR__ . '/view.php';
 

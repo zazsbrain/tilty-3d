@@ -39,6 +39,21 @@ $apply_followup = function (array &$l) use ($followup): void {
         $l['followup_at'] = $followup;
     }
 };
+// Heat (0-100, used by the Tilty views): validated before anything is saved. '' or null = back to automatic heat.
+$heat = null; // null = this request does not touch the heat
+if ($action === 'heat' || array_key_exists('heat', $in)) {
+    $heat = array_key_exists('heat', $in) ? heat_parse($in['heat']) : false;
+    if ($heat === false) {
+        bad_request('Heat must be a whole number from 0 to 100, or empty for automatic heat.');
+    }
+}
+$apply_heat = function (array &$l) use ($heat): void {
+    if ($heat === '') {
+        unset($l['heat']);
+    } elseif (is_int($heat)) {
+        $l['heat'] = $heat;
+    }
+};
 $ok = false;
 $redirect = 'index.php';
 
@@ -82,6 +97,23 @@ switch ($action) {
         $ok = lead_update($id, $apply_followup);
         break;
 
+    case 'heat': // heat, and optionally the stage in the same save (a drag on the Tilty slope moves both at once)
+        $new = array_key_exists('status', $in) ? (string)$in['status'] : null;
+        if ($new !== null && !isset($stages[$new])) {
+            bad_request('Unknown stage.');
+        }
+        $ok = lead_update($id, function (array &$l) use ($new, $stages, $apply_heat) {
+            if ($new !== null && stage_of($l) !== $new) {
+                timeline_add($l, 'Stage', 'Moved to ' . $stages[$new]['label']);
+                $l['status'] = $new;
+                if (!$stages[$new]['outcomes']) {
+                    unset($l['outcome']);
+                }
+            }
+            $apply_heat($l);
+        });
+        break;
+
     case 'add_note': // a timeline entry
         $body = clean_text($in['body'] ?? '');
         if ($body !== '') {
@@ -106,13 +138,14 @@ switch ($action) {
 
     case 'update':
         $status = (string)($in['status'] ?? '');
-        $ok = lead_update($id, function (array &$l) use ($in, $status, $stages, $apply_followup) {
+        $ok = lead_update($id, function (array &$l) use ($in, $status, $stages, $apply_followup, $apply_heat) {
             foreach (['name' => 200, 'company' => 200, 'phone' => 40, 'email' => 200, 'summary' => 5000] as $f => $max) {
                 if (array_key_exists($f, $in)) {
                     $l[$f] = clean_text($in[$f], $max);
                 }
             }
             $apply_followup($l);
+            $apply_heat($l);
             if (array_key_exists('note', $in) && clean_text($in['note'], 2000) !== ($l['note'] ?? '')) {
                 $l['note'] = clean_text($in['note'], 2000);
                 $l['note_updated_at'] = date('c');
@@ -155,7 +188,11 @@ switch ($action) {
 if (is_json_request()) {
     header('Content-Type: application/json');
     http_response_code($ok ? 200 : 400);
-    echo json_encode(['ok' => $ok, 'id' => $id] + ($followup !== null ? ['followup_at' => $followup] : []));
+    $extra = $followup !== null ? ['followup_at' => $followup] : [];
+    if ($ok && $heat !== null && ($l = lead_find($id))) { // the heat now in effect (saved or automatic) and the stage
+        $extra += ['heat' => heat_of($l, array_keys($stages), date('Y-m-d')), 'heat_set' => heat_is_set($l), 'status' => stage_of($l)];
+    }
+    echo json_encode(['ok' => $ok, 'id' => $id] + $extra);
     exit;
 }
 header('Location: ' . $redirect, true, 303);

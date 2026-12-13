@@ -6,6 +6,8 @@ declare(strict_types=1);
  * The set should match the 'pipeline' chosen in config.php.
  * Follow-up dates are worked out from today's date (in the configured time zone) every time this runs,
  * so the demo always has a few overdue, due-today and upcoming follow-ups, even after the nightly reset.
+ * 'heat' gives each record a heat (0-100) for the Tilty views: at least one hot early-stage record
+ * (Fast Track, above the climb) and one cooled-off late-stage record (Drift Zone, below it).
  */
 require_once __DIR__ . '/../src/bootstrap.php';
 
@@ -20,6 +22,7 @@ foreach (array_slice($argv, 1) as $a) {
 $sets = [
     'care-placement' => [
         'followups' => [0 => '-2 days', 1 => 'today', 2 => '-1 day', 3 => '+2 days', 4 => '+5 days'],
+        'heat' => [0 => 88, 1 => 30, 2 => 33, 3 => 60, 4 => 31, 5 => 22],
         'leads' => [
             ['The Rivera Family', '', '(213) 555-0101', 'ana.rivera@example.com', 'new', true,
              'Daughter Ana called about memory care for her father. Wants options near the coast. Call back after 3 PM.', 25,
@@ -39,6 +42,7 @@ $sets = [
     ],
     'rainbow-sales' => [
         'followups' => [0 => 'today', 1 => '-2 days', 3 => '+2 days', 4 => '-1 day', 5 => '+5 days'],
+        'heat' => [0 => 91, 1 => 24, 2 => 62, 3 => 58, 4 => 77, 5 => 29, 6 => 96],
         'leads' => [
             ['Sam Ortiz', 'Brightside Bakery', '(213) 555-0161', 'sam@example.com', 'new', true, 'Wants AI to answer catering questions on the website.', 15, [], []],
             ['Priya Nair', 'Nair Dental', '', 'priya@example.org', 'waiting', false, 'Sent intro email. Waiting for reply.', 2000, [], []],
@@ -69,6 +73,7 @@ foreach ($sets[$set]['leads'] as $n => $r) {
         'created_at' => $ago($mins + 60), 'updated_at' => $ago($mins),
     ];
     if (isset($r[10])) { $lead['outcome'] = $r[10]; }
+    if (isset($sets[$set]['heat'][$n])) { $lead['heat'] = $sets[$set]['heat'][$n]; }
     if (isset($sets[$set]['followups'][$n])) { $lead['followup_at'] = date('Y-m-d', strtotime($sets[$set]['followups'][$n])); }
     $leads[] = $lead;
 }

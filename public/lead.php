@@ -62,6 +62,10 @@ page_start((string)$lead['name']);
       <label>Follow-up date<?= $fuInfo ? ' · ' . h($fuInfo['title']) : '' ?>
         <input name="followup_at" type="date" value="<?= h($fuNow) ?>">
       </label>
+      <?php $heatNow = heat_is_set($lead) ? (string)(int)$lead['heat'] : ''; ?>
+      <label>Heat (0-100, blank = automatic: <?= heat_of($lead, array_keys($stages), date('Y-m-d')) ?>)
+        <input name="heat" type="number" min="0" max="100" step="1" inputmode="numeric" value="<?= h($heatNow) ?>">
+      </label>
       <label>Stage
         <select name="status">
           <?php foreach ($stages as $st): ?><option value="<?= h($st['id']) ?>" <?= $st['id'] === $s ? 'selected' : '' ?>><?= h(trim($st['emoji'] . ' ' . $st['label'])) ?></option><?php endforeach; ?>

@@ -83,6 +83,7 @@
       post({ action: 'note', id: card.dataset.id, note: note }).then(function (d) {
         if (!d.ok) { return; }
         card.dataset.note = note;
+        document.dispatchEvent(new CustomEvent('cb:changed', { detail: { id: card.dataset.id, note: note } }));
         var text = card.querySelector('.noteText');
         text.textContent = note || 'Tap to add the next step.';
         card.querySelector('.cardTime').textContent = 'Just now';
@@ -176,6 +177,7 @@
       card.dataset.followup = d.followup_at || '';
       badgeFor(card, card.dataset.followup);
       applyDue();
+      document.dispatchEvent(new CustomEvent('cb:changed', { detail: { id: card.dataset.id, followup_at: card.dataset.followup } })); // keeps Tilty / Tilty 3D in sync
       closeFu();
       toast();
     });
@@ -238,6 +240,8 @@
     applyHidden();
   }
   if (pills) applyDue();
+  // The Tilty views (views.js) move cards in the board markup, then ask for counts and columns to be redone.
+  document.addEventListener('cb:refresh', function () { if (pills) { applyHidden(); applyDue(); } });
 
   // ---- Drag and drop cards between columns (mouse, pen and touch via Pointer Events) ----
   var drag = null;
@@ -339,6 +343,7 @@
       if (sheet && sheet.classList.contains('open')) return;
       if (fuSheet && fuSheet.classList.contains('open')) return;
       if (drag && drag.active) return;
+      if (window.cbViewsBusy && window.cbViewsBusy()) return; // someone is working in the Tilty / Tilty 3D view
       if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
       location.reload();
     }, secs * 1000);
