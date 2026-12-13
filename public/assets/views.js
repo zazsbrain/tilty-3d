@@ -224,6 +224,7 @@
     if (v !== 'tilty' && v !== 'tilty3d') v = 'board';
     root.dataset.view = v;
     try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
+    try { var u = new URL(location.href); if (u.searchParams.get('view') !== v) { u.searchParams.set('view', v); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) {}
     syncSeg();
     if (v === 'board') {
       $('tweak').hidden = true;
