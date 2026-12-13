@@ -1,6 +1,24 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/../src/bootstrap.php';
+
+// Demo mode: a logged-out visitor who opens the board is signed in as a demo visitor automatically,
+// the same way the "Try the demo" button does, and lands on the board with the Tilty 3D view selected.
+// ?view=board, ?view=tilty or ?view=tilty3d picks the view. Only GET requests, only when demo_mode is true.
+// If the demo sign-in is rate limited, the visitor goes to the login page as before.
+$wantView = (string)($_GET['view'] ?? '');
+if (!in_array($wantView, ['board', 'tilty', 'tilty3d'], true)) {
+    $wantView = '';
+}
+start_session();
+if (!is_logged_in() && demo_enabled() && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !is_json_request()) {
+    if (demo_login() === '') {
+        header('Location: index.php?view=' . ($wantView !== '' ? $wantView : 'tilty3d'));
+        exit;
+    }
+    header('Location: login.php');
+    exit;
+}
 require_login();
 
 $p = pipeline();
@@ -82,7 +100,7 @@ foreach ($leads as $l) {
 
 page_start('Board', 'board', ['views.css']);
 ?>
-  <script>try { var v = localStorage.getItem('tilty3d.view') || localStorage.getItem('card' + 'board.view'); document.documentElement.dataset.view = (v === 'tilty' || v === 'tilty3d') ? v : 'board'; } catch (e) { document.documentElement.dataset.view = 'board'; }</script>
+  <script>try { var q = new URLSearchParams(location.search).get('view'); var v = (q === 'board' || q === 'tilty' || q === 'tilty3d') ? q : (localStorage.getItem('tilty3d.view') || localStorage.getItem('card' + 'board.view')); if (q === v) { localStorage.setItem('tilty3d.view', q); } document.documentElement.dataset.view = (v === 'tilty' || v === 'tilty3d') ? v : 'board'; } catch (e) { document.documentElement.dataset.view = 'board'; }</script>
   <div class="boardBar">
   <div class="viewSeg" id="viewSeg" role="tablist" aria-label="Choose a view">
     <button type="button" role="tab" class="viewBtn" data-view="board" aria-selected="true" title="Classic colored columns">▦ Board</button>

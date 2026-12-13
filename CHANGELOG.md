@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — the demo link lands in the demo
+- With demo mode on, a logged-out visitor who opens the board (`/` or `index.php`) is signed in as a demo visitor automatically, the same way **Try the demo** does, and is redirected to `index.php?view=tilty3d`. Before, the visitor was sent to the login page first.
+- `?view=board`, `?view=tilty` and `?view=tilty3d` open that view, for signed-in visitors too. The view from the link is remembered in that browser. An unknown value is ignored.
+- Only when `demo_mode` is true, and only for GET requests. With demo mode off, logged-out visitors still go to the login page. `/login.php` still shows the admin login, and demo visitors still get 403 on admin pages. The automatic sign-in shares the demo sign-in rate limit; when it is reached the visitor sees the login page.
+
 ## 0.7.0 — renamed to Tilty 3D
 - The product, formerly CardBoard CRM, is now **Tilty 3D**. The header and browser tab read "Tilty 3D" (or "Tilty 3D Demo" on the public demo), and the default `name` in `config.example.php` and `src/config.php` is "Tilty 3D". Your own `config.php` keeps whatever name you set.
 - The three views are unchanged: **Board | Tilty | Tilty 3D**. Only the product name changed.

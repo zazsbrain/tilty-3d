@@ -282,6 +282,18 @@ for i in $(seq 1 30); do curl -s -o /dev/null "$BASE2/login.php" && break; sleep
 c2() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 LP="$(curl -s "$BASE2/login.php")"
 echo "$LP" | grep -q 'Try the demo'; ok $? "demo on: login page shows Try the demo"
+# auto demo entry: a logged-out visitor opening the board lands straight in the demo
+AJ3="$TMP/aj3"
+[ "$(c2 -D - -o /dev/null "$BASE2/index.php" | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')" = "index.php?view=tilty3d" ]; ok $? "demo on: logged-out board visit redirects to index.php?view=tilty3d"
+[ "$(curl -s -c "$AJ3" -b "$AJ3" -L -o "$TMP/auto.html" -w '%{http_code} %{url_effective}' "$BASE2/index.php")" = "200 $BASE2/index.php?view=tilty3d" ]; ok $? "demo on: logged-out visit ends on the board (200, index.php?view=tilty3d)"
+grep -q 'demoBanner' "$TMP/auto.html"; ok $? "demo on: auto-entered visitor is a demo visitor (demo banner)"
+for v in board tilty tilty3d; do
+  [ "$(c2 -D - -o /dev/null "$BASE2/index.php?view=$v" | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')" = "index.php?view=$v" ]; ok $? "demo on: logged-out ?view=$v keeps that view"
+done
+[ "$(c2 -D - -o /dev/null "$BASE2/index.php?view=bogus" | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')" = "index.php?view=tilty3d" ]; ok $? "demo on: unknown ?view falls back to tilty3d"
+grep -q "URLSearchParams(location.search).get('view')" "$TMP/auto.html"; ok $? "views: ?view= is read before the page paints"
+[ "$(c2 -b "$AJ3" "$BASE2/admin.php")" = 403 ]; ok $? "demo on: auto-entered visitor gets 403 on admin.php"
+[ "$(c2 "$BASE2/login.php")" = 200 ]; ok $? "demo on: login.php still shows the login form"
 echo "$LP" | grep -q 'fake data and it resets nightly'; ok $? "demo on: banner says fake data, resets nightly"
 echo "$LP" | grep -q 'name="password"'; ok $? "demo on: admin login form still there"
 # admin login still works

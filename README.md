@@ -16,7 +16,7 @@ A phone-first board CRM for small teams. Each person or family is a card. Tap a 
   - `rainbow-sales`: seven rainbow columns (New Lead → Waiting → Mockup Needed → Mockup in Progress → Mockup Delivered → Proposal → Closed, with Won/Lost).
 - **Secure by default.** Login is always on and CSRF tokens are checked on every change. Twilio webhooks verify `X-Twilio-Signature`. Data lives outside the web root.
 
-**Live demo:** <https://tilty3d.askzaz.com>. Click **Try the demo**. No password is needed. It holds made-up data that resets every night.
+**Live demo:** <https://tilty3d.askzaz.com>. It opens straight into the demo with the **Tilty 3D** view showing. No password is needed. It holds made-up data that resets every night.
 
 **iPad, landscape: every stage is its own color, all side by side. The pills at the top show or hide columns, and cards can be dragged between columns**
 
