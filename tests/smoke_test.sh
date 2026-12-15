@@ -182,7 +182,7 @@ HB="$(curl -s -b "$J" "$BASE/index.php")"
 echo "$HB" | grep -q 'id="viewSeg" role="tablist"'; ok $? "views: Board | Tilty | Tilty 3D switcher in the header"
 for v in board tilty tilty3d; do echo "$HB" | grep -q "class=\"viewBtn\" data-view=\"$v\""; ok $? "views: switcher has $v"; done
 echo "$HB" | grep -q 'data-view="board" aria-selected="true"' && echo "$HB" | grep -q 'data-view="tilty" aria-selected="false"'; ok $? "views: Board is selected by default (existing users see the classic board)"
-echo "$HB" | grep -q "localStorage.getItem('tilty3d.view')"; ok $? "views: chosen view is read from localStorage (tilty3d.view) before the page paints"
+echo "$HB" | grep -q "localStorage.setItem('tilty3d.view'"; ok $? "views: a ?view= choice is saved to localStorage (tilty3d.view) before the page paints"
 echo "$HB" | grep -q 'href="assets/views.css"' && echo "$HB" | grep -q 'src="assets/views.js"'; ok $? "views: views.css and views.js are loaded"
 echo "$HB" | grep -n 'assets/app.js\|assets/views.js' | head -2 | tr -d '\n' | grep -q 'app.js.*views.js'; ok $? "views: views.js loads after app.js"
 echo "$HB" | grep -q 'id="tvWrap"' && echo "$HB" | grep -q 'id="tBoard"' && echo "$HB" | grep -q '<canvas id="t3cv"' && echo "$HB" | grep -q 'id="insp"' && echo "$HB" | grep -q 'id="tweak" hidden'; ok $? "views: Tilty board, Tilty 3D canvas, inspector and (closed) Tweak drawer are in the page"
@@ -261,6 +261,8 @@ php -r 'require "'"$ROOT"'/src/bootstrap.php"; exit(lead_find("demo_002") ? 0 : 
 
 LOGOUT_OK=$(code -b "$J" -c "$J" --data-urlencode "csrf=$CSRF" "$BASE/logout.php"); [ "$LOGOUT_OK" = 302 ]; ok $? "logout"
 [ "$(code -b "$J" "$BASE/index.php")" = 302 ]; ok $? "board locked again after logout"
+[ "$(code "$BASE/embed.php")" = 403 ]; ok $? "demo off: embed.php is closed (403), so real data is never public"
+curl -s -D - -o /dev/null "$BASE/embed.php" | tr -d '\r' | grep -qi '^x-frame-options: DENY'; ok $? "demo off: embed.php refusal cannot be framed"
 # ---- Demo mode ON: separate config, data folder and server ----
 PORT2=$((PORT+1)); BASE2="http://127.0.0.1:$PORT2"
 cat > "$TMP/config_demo.php" <<PHP
@@ -272,6 +274,7 @@ cat > "$TMP/config_demo.php" <<PHP
 \$c['demo_max_text'] = 200;
 \$c['demo_writes_per_10min'] = 40;
 \$c['demo_logins_per_hour'] = 8;
+\$c['embed_frame_ancestors'] = 'https://example.com https://*.example.com https://bad.example.com/path javascript:alert(1)';
 return \$c;
 PHP
 CRM_CONFIG="$TMP/config_demo.php" php "$ROOT/tools/seed_demo.php" "$PRESET" >/dev/null; ok $? "demo on: seed demo data"
@@ -294,6 +297,21 @@ done
 grep -q "URLSearchParams(location.search).get('view')" "$TMP/auto.html"; ok $? "views: ?view= is read before the page paints"
 [ "$(c2 -b "$AJ3" "$BASE2/admin.php")" = 403 ]; ok $? "demo on: auto-entered visitor gets 403 on admin.php"
 [ "$(c2 "$BASE2/login.php")" = 200 ]; ok $? "demo on: login.php still shows the login form"
+# embed: no login, no cookie, no redirect, frameable only by the listed sites
+EMB="$TMP/embed.html"; EH="$TMP/embed.hdr"
+[ "$(curl -s -D "$EH" -o "$EMB" -w '%{http_code}' "$BASE2/embed.php")" = 200 ]; ok $? "embed: cookie-free request returns 200 with no redirect"
+grep -qi '^set-cookie' "$EH"; [ $? -ne 0 ]; ok $? "embed: sets no cookie"
+grep -qi '^location:' "$EH"; [ $? -ne 0 ]; ok $? "embed: sends no redirect"
+grep -qi '^x-frame-options' "$EH"; [ $? -ne 0 ]; ok $? "embed: no X-Frame-Options header (frame-ancestors decides)"
+grep -i '^content-security-policy' "$EH" | tr -d '\r' | grep -q "frame-ancestors 'self' https://example.com https://\*.example.com\$"; ok $? "embed: frame-ancestors lists 'self' and the configured sites, and drops invalid entries"
+grep -qi '^content-security-policy:.*script-src .self.' "$EH"; ok $? "embed: CSP allows only its own scripts"
+grep -q 'id="crmData"' "$EMB" && grep -q 'assets/embed.js' "$EMB"; ok $? "embed: page has its data and script"
+grep -qE 'demoBanner|id="tweak|id="viewSeg|Log out|csrf' "$EMB"; [ $? -ne 0 ]; ok $? "embed: no header, toolbar, tweak panel, banner or CSRF token"
+grep -qE 'demo_00[1-6]' "$EMB" && ! grep -qiE '"note"|"phone"|"email"|"summary"|555-01' "$EMB"; ok $? "embed: sends records but no notes, phones or emails"
+[ "$(c2 "$BASE2/assets/embed.js")" = 200 ] && [ "$(c2 "$BASE2/assets/embed.css")" = 200 ]; ok $? "embed: script and stylesheet are served"
+grep -q 'IntersectionObserver' "$ROOT/public/assets/embed.js" && grep -q 'visibilitychange' "$ROOT/public/assets/embed.js" && grep -q 'prefers-reduced-motion' "$ROOT/public/assets/embed.js"; ok $? "embed: pauses off screen or hidden and respects reduced motion"
+[ "$(c2 -X POST "$BASE2/embed.php")" = 405 ]; ok $? "embed: POST is refused (405), read-only"
+curl -s -D - -o /dev/null "$BASE2/login.php" | tr -d '\r' | grep -qi '^x-frame-options: DENY'; ok $? "embed: every other page still sends X-Frame-Options: DENY"
 echo "$LP" | grep -q 'fake data and it resets nightly'; ok $? "demo on: banner says fake data, resets nightly"
 echo "$LP" | grep -q 'name="password"'; ok $? "demo on: admin login form still there"
 # admin login still works

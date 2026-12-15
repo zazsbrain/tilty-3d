@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — a small self-moving embed for other sites
+- New `embed.php`: a read-only, login-free, cookie-free picture of the Tilty 3D orbit that slowly turns by itself, made to sit in an `<iframe>` on another page. Same demo records, same Clean Light look and Edge-On Heat angle (14° pitch, -6° roll, -24° yaw), same pulsing follow-up halos, and a "selected" card that walks through the leads needing attention. No header, toolbar, banner or tweak panel.
+- It answers only while `demo_mode` is on (otherwise HTTP 403), accepts only GET and HEAD, and sends names, stage, heat and follow-up dates only: no notes, phones or emails.
+- Which sites may show it is the new `embed_frame_ancestors` setting in `config.php` (space-separated origins such as `https://example.com https://*.example.com`; empty means this site only). It is sent as a `frame-ancestors` rule together with a strict content-security policy. Every other page still sends `X-Frame-Options: DENY`.
+- Light on phones and tablets: pauses when the tab is hidden or the frame is scrolled out of view, holds still for visitors who ask for reduced motion, caps the pixel ratio and canvas size, draws 30 frames a second on touch devices, no libraries, no fonts, no images. Options: `?theme=light|paper|slate|midnight`, `?speed=0..15`, `?link=0`.
+- Smoke test covers the embed (no cookie, no redirect, no X-Frame-Options, frame-ancestors list, no private fields, POST refused, closed with demo mode off). The stale check for the saved view in the smoke test now matches the 0.7.0+ behaviour.
+
 ## Unreleased — the demo link lands in the demo
 - With demo mode on, a logged-out visitor who opens the board (`/` or `index.php`) is signed in as a demo visitor automatically, the same way **Try the demo** does, and is redirected to `index.php?view=tilty3d`. Before, the visitor was sent to the login page first.
 - `?view=board`, `?view=tilty` and `?view=tilty3d` open that view, for signed-in visitors too. The view from the link is remembered in that browser. An unknown value is ignored.

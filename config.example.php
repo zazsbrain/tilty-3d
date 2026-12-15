@@ -42,6 +42,7 @@ return [
     'demo_writes_per_10min'   => 60,            // saves allowed per demo session every 10 minutes (3x that per visitor address)
     'demo_logins_per_hour'    => 30,            // "Try the demo" sign-ins allowed per address per hour
     'demo_session_hours'      => 12,            // a demo sign-in expires after this long
+    'embed_frame_ancestors'   => '',            // sites allowed to show embed.php in an <iframe>: space-separated origins, e.g. 'https://example.com https://*.example.com'. Empty = this site only. embed.php answers only while demo_mode is true.
 
     // ---- Phone (Twilio) — optional --------------------------------------
     // Leave twilio_auth_token empty and the webhooks stay switched off (they answer 404).

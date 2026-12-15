@@ -198,9 +198,21 @@ sudo touch /var/log/tilty-3d-demo-reset.log && sudo chown www-data:www-data /var
 ```
 Server time is usually UTC. To use your own time zone, add a line `CRON_TZ=America/Los_Angeles` (any zone name) at the top of `/etc/cron.d/tilty-3d-demo`. Check the last reset with `tail -3 /var/log/tilty-3d-demo-reset.log`. To turn the demo off, set `'demo_mode' => false` and delete `/etc/cron.d/tilty-3d-demo`.
 
+## Embed the demo on another page (optional)
+With demo mode on, `embed.php` is a small picture of Tilty 3D that turns by itself, with no login, cookie or buttons, for an `<iframe>` on your own site or home page. It shows the same fake records as the demo and never any notes, phones or emails. With demo mode off it answers 403, so real data is never public.
+
+1. ✏️ In `config.php`, list the sites allowed to show it (space-separated origins; a leading `*.` allows every sub-domain): `'embed_frame_ancestors' => 'https://example.com https://*.example.com',`
+2. Put this on your page (replace the address with yours):
+
+```html
+<iframe src="https://tilty3d.askzaz.com/embed.php" title="Tilty 3D demo" loading="lazy" style="width:100%;height:420px;border:0;border-radius:14px"></iframe>
+```
+
+Options after the address: `?theme=light|paper|slate|midnight`, `?speed=0..15` (degrees per second, 0 = still), `?link=0` (hide the "Open the live demo" button). It pauses when scrolled out of view or when the tab is hidden, stays still for visitors who prefer reduced motion, and draws at 30 frames a second on phones and tablets. No other page can be framed (`X-Frame-Options: DENY` stays).
+
 ## Project layout
 ```
-public/          the only folder the web server serves (pages, assets, webhooks/)
+public/          the only folder the web server serves (pages, assets, webhooks/, embed.php = the login-free, self-moving embed for an <iframe>, demo mode only)
 src/             shared PHP: config, storage, login + CSRF, demo mode, follow-up dates, heat, Twilio checks, views
 tools/           hash_password.php, seed_demo.php, reset_demo.php, backup.sh, scrub_check.sh
 tests/           smoke_test.sh (end-to-end test against PHP's built-in server), followup_unit_test.php, heat_unit_test.php, followup_presets_test.js

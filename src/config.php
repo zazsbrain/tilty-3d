@@ -28,7 +28,7 @@ function cfg(): array
         'voice_greeting' => 'Please leave a message after the beep.', 'voice_name' => 'Polly.Joanna',
         'pipeline' => 'care-placement', 'presets' => [],
         'demo_mode' => false, 'demo_max_leads' => 40, 'demo_max_text' => 500, 'demo_max_timeline' => 40,
-        'demo_max_contacts' => 8, 'demo_writes_per_10min' => 60, 'demo_logins_per_hour' => 30, 'demo_session_hours' => 12,
+        'demo_max_contacts' => 8, 'embed_frame_ancestors' => '', 'demo_writes_per_10min' => 60, 'demo_logins_per_hour' => 30, 'demo_session_hours' => 12,
     ];
     $c = array_merge($defaults, $c);
     $envMap = [

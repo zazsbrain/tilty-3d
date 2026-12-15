@@ -24,7 +24,9 @@ if (PHP_SAPI !== 'cli' && !empty($_FILES)) { // the app never accepts uploads
 }
 
 header('X-Content-Type-Options: nosniff');
-header('X-Frame-Options: DENY');
+if (!defined('CRM_EMBED')) { // only public/embed.php may be framed, and it sets its own frame-ancestors rule
+    header('X-Frame-Options: DENY');
+}
 header('Referrer-Policy: same-origin');
 
 /** Request body as an array: JSON or form-encoded. */
