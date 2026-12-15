@@ -84,7 +84,7 @@ function card(array $lead, array $stages, string $today): void
 
 // Everything the Tilty and Tilty 3D views need, from the same records and the same pipeline config.
 $stageIds = array_keys($stages);
-$viewData = ['today' => $today, 'noteLabel' => cfg()['note_label'], 'recordWord' => cfg()['record_word'], 'stages' => [], 'leads' => []];
+$viewData = ['today' => $today, 'noteLabel' => cfg()['note_label'], 'recordWord' => cfg()['record_word'], 'orbitCore' => cfg()['orbit_core_label'], 'stages' => [], 'leads' => []];
 foreach ($stages as $st) {
     $viewData['stages'][] = ['id' => $st['id'], 'label' => $st['label'], 'emoji' => $st['emoji'], 'color' => $st['color'], 'on' => on_color($st['color'])];
 }

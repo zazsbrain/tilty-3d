@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — the middle of the Tilty 3D orbit is the SOLD goal
+- The center of the Tilty 3D orbit, and of the homepage embed (`embed.php`), is now a bright gold bullseye labeled **SOLD**, the goal the rings spiral toward. Before, it showed the last stage's name and color, which was a dull gray DONE on the 'care-placement' pipeline. It reads clearly on Clean Light, Warm Paper, Dark Slate and Midnight.
+- New `orbit_core_label` setting in `config.php` (default `SOLD`, up to 12 characters; empty falls back to SOLD). Existing `config.php` files need no change.
+- Stage names and colors are unchanged everywhere else: Board columns, stage pills, the Done filter and the stage rings.
+
 ## Unreleased — fuller demo data
 - The 'care-placement' demo set in tools/seed_demo.php now has 17 made-up families instead of 6, spread across all five stages (New 4, Contacted 4, Consult 3, Placed 3, Done 3). It keeps the original 6 and adds 11 more in the same style, with hot Fast Track leads, cooled Drift Zone leads, 4 urgent flags, overdue, due-today and upcoming follow-ups, and 7 sample touches in all. The nightly reset loads the fuller set.
 - The smoke test sets its demo record cap to the seeded count + 2, and expects 6 upcoming follow-up badges for 'care-placement'.

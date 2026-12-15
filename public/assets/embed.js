@@ -37,6 +37,28 @@
   var speed = qs.get('speed') !== null && isFinite(+qs.get('speed')) ? clamp(+qs.get('speed'), 0, 15) : 5;
   var PITCH = 14 * DEG, ROLL = -6 * DEG, YAW0 = -24 * DEG, ZS = 120;
   var R_OUT = 340, R_IN = 106, CORE_R = 42, D_PERSP = 1800;
+  // The middle of the orbit is the goal: a bright gold bullseye labeled with orbit_core_label (SOLD by default),
+  // not the last stage's name or color. Stage names and colors elsewhere (Board columns, pills, rings) are unchanged.
+  var CORE_LABEL = (typeof D.orbitCore === 'string' && D.orbitCore.trim() ? D.orbitCore.trim() : 'SOLD').toUpperCase();
+  function disc(r) { ctx.beginPath(); circle(r, 0, 64); ctx.fill(); }
+  function goalCore(pc, nCore, th, F, fz, br) {
+    var gr = Math.max(4, CORE_R * K * 3.8 * br), g = ctx.createRadialGradient(pc.x, pc.y, 0, pc.x, pc.y, gr);
+    g.addColorStop(0, 'rgba(255,196,46,' + (th.dark ? 0.7 : 0.62) + ')'); g.addColorStop(0.38, 'rgba(245,158,11,' + (th.dark ? 0.36 : 0.28) + ')'); g.addColorStop(1, 'rgba(245,158,11,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pc.x, pc.y, gr, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#b45309'; disc(CORE_R * 1.34);          // deep amber rim, so the target stands out on light backgrounds
+    ctx.fillStyle = '#f59e0b'; disc(CORE_R * 1.22);
+    ctx.fillStyle = '#fff3c4'; disc(CORE_R * 1.02);          // pale ring
+    ctx.fillStyle = '#f59e0b'; disc(CORE_R * 0.86);
+    var cg = ctx.createRadialGradient(pc.x, pc.y - 3, 1, pc.x, pc.y, Math.max(4, CORE_R * K * 0.72));
+    cg.addColorStop(0, '#fffbe8'); cg.addColorStop(0.7, '#ffe28a'); cg.addColorStop(1, '#ffd257'); ctx.fillStyle = cg; disc(CORE_R * 0.7); // bright bullseye
+    ctx.lineWidth = 1.5; ctx.strokeStyle = th.dark ? 'rgba(255,236,170,.9)' : 'rgba(146,64,14,.75)'; ctx.beginPath(); circle(CORE_R * 1.34, 0, 64); ctx.stroke();
+    // label and count sit on the bright center, shrunk if a longer custom label needs it
+    var maxW = Math.max(10, CORE_R * K * 1.2), fs = Math.max(8, 9.5 * fz);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#5a2d05';
+    do { ctx.font = '800 ' + fs.toFixed(1) + 'px ' + F; if (ctx.measureText(CORE_LABEL).width <= maxW || fs <= 6) break; fs -= 0.5; } while (true);
+    ctx.fillText(CORE_LABEL, pc.x, pc.y - 1);
+    ctx.font = '800 ' + Math.max(8, 10.5 * fz).toFixed(1) + 'px ' + F; ctx.fillText(String(nCore), pc.x, pc.y + 11 * fz);
+  }
   function ringR(i) { return N > 1 ? R_OUT - i * (R_OUT - R_IN) / (N - 1) : 220; }
   var BAND = N > 1 ? Math.min(17, (R_OUT - R_IN) / (N - 1) * 0.3) : 17;
 
@@ -127,7 +149,7 @@
     setCam();
     var vh = R_OUT * 0.97 * Math.sin(PITCH) + ZS * 0.42 * Math.cos(PITCH) + 30 + ZS * 0.12;
     K = Math.min((H3 - 56) / (2 * vh), W3 / (2 * (W3 < 560 ? 520 : 410))); CX = W3 / 2; CY = H3 / 2 + 2;
-    var F = FONT, R0 = R_OUT, core = STAGES[LAST], i, vis = [];
+    var F = FONT, R0 = R_OUT, i, vis = [];
     leads.forEach(function (l) {
       var a = anim[l.id]; a.p = P(a.wx, a.wy, a.wz, {}); a.an = P(a.wx, a.wy, 0, {}); vis.push(a);
     });
@@ -135,7 +157,7 @@
     P(0, 0, 0); var pc = { x: PR.x, y: PR.y };
     ctx.beginPath(); circle(R0 + 34, 0, 96);
     var pg = ctx.createRadialGradient(pc.x, pc.y, 4, pc.x, pc.y, Math.max(8, (R0 + 34) * K * 1.1));
-    pg.addColorStop(0, rgba(core.color, th.dark ? 0.16 : 0.1)); pg.addColorStop(1, th.plane); ctx.fillStyle = pg; ctx.fill();
+    pg.addColorStop(0, 'rgba(245,158,11,' + (th.dark ? 0.18 : 0.12) + ')'); pg.addColorStop(1, th.plane); ctx.fillStyle = pg; ctx.fill();
     ctx.strokeStyle = th.grid; ctx.lineWidth = 1; ctx.stroke();
     ctx.beginPath();
     for (i = 0; i < 16; i++) { var an = i / 16 * Math.PI * 2; P(Math.cos(an) * CORE_R, Math.sin(an) * CORE_R, 0); ctx.moveTo(PR.x, PR.y); P(Math.cos(an) * (R0 + 34), Math.sin(an) * (R0 + 34), 0); ctx.lineTo(PR.x, PR.y); }
@@ -153,18 +175,10 @@
       ctx.beginPath(); circle(r, 0, 120); ctx.lineWidth = 7; ctx.strokeStyle = rgba(st.color, 0.12); ctx.stroke();
       ctx.lineWidth = 2; ctx.strokeStyle = rgba(st.color, 0.88); ctx.stroke();
     });
+    // the goal: a bright gold SOLD bullseye at the center, where the rings spiral in
     var nCore = 0; leads.forEach(function (l) { if (l.si === LAST) nCore++; });
-    var br = 0.85 + 0.15 * Math.sin(TT * 1.8), gr = Math.max(4, CORE_R * K * 3.1 * br), g = ctx.createRadialGradient(pc.x, pc.y, 0, pc.x, pc.y, gr);
-    g.addColorStop(0, rgba(core.color, th.dark ? 0.6 : 0.45)); g.addColorStop(0.4, rgba(core.color, th.dark ? 0.3 : 0.18)); g.addColorStop(1, rgba(core.color, 0));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pc.x, pc.y, gr, 0, 6.3); ctx.fill();
-    ctx.beginPath(); circle(CORE_R, 0, 64);
-    var cg = ctx.createRadialGradient(pc.x, pc.y - 4, 2, pc.x, pc.y, Math.max(4, CORE_R * K * 1.1));
-    cg.addColorStop(0, rgba(core.color, 0.75)); cg.addColorStop(0.3, core.color); cg.addColorStop(1, core.color); ctx.fillStyle = cg; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke();
-    var fz = Math.min(1.4, K * 2);
-    ctx.textAlign = 'center'; ctx.fillStyle = core.on || '#fff';
-    ctx.font = '800 ' + Math.max(8, 9 * fz).toFixed(1) + 'px ' + F; ctx.fillText(String(core.label).toUpperCase().slice(0, 12), pc.x, pc.y - 1);
-    ctx.font = '800 ' + Math.max(9, 11 * fz).toFixed(1) + 'px ' + F; ctx.fillText(String(nCore), pc.x, pc.y + 11 * fz);
+    var br = 0.85 + 0.15 * Math.sin(TT * 1.8);
+    goalCore(pc, nCore, th, F, Math.min(1.4, K * 2), br);
     ctx.font = '800 10.5px ' + F;
     var placed = [];
     STAGES.slice().reverse().forEach(function (st, ri) {

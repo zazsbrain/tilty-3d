@@ -36,7 +36,7 @@ header('Referrer-Policy: no-referrer');
 $stages = pipeline()['stages'];
 $stageIds = array_keys($stages);
 $today = date('Y-m-d'); // in the CRM's configured time zone
-$data = ['today' => $today, 'stages' => [], 'leads' => []];
+$data = ['today' => $today, 'orbitCore' => cfg()['orbit_core_label'], 'stages' => [], 'leads' => []];
 foreach ($stages as $st) {
     $data['stages'][] = ['id' => $st['id'], 'label' => $st['label'], 'color' => $st['color'], 'on' => on_color($st['color'])];
 }

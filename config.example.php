@@ -61,6 +61,10 @@ return [
     // them (for example Won / Lost).
     'pipeline' => 'care-placement',             // [CRM_PIPELINE]
 
+    // Word in the middle of the Tilty 3D orbit (and the homepage embed): a bright gold bullseye, the goal every ring spirals toward.
+    // Up to 12 characters. Empty = SOLD. Stage names (Board columns, pills) are not changed.
+    'orbit_core_label' => 'SOLD',
+
     'presets' => [
         'care-placement' => [
             'stages' => [
