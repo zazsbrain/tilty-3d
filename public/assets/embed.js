@@ -60,6 +60,55 @@
     ctx.font = '800 ' + Math.max(8, 10.5 * fz).toFixed(1) + 'px ' + F; ctx.fillText(String(nCore), pc.x, pc.y + 11 * fz);
   }
   function ringR(i) { return N > 1 ? R_OUT - i * (R_OUT - R_IN) / (N - 1) : 220; }
+  // Keep the gold SOLD bullseye readable: a card whose box would cover the core is nudged aside (left, right, up or down,
+  // whichever is the shortest move), then nudged cards that land on each other are eased apart. Positions only; the data,
+  // the angle of each card on its ring and the stems' anchor dots are unchanged. Each card remembers its last direction so it
+  // does not flip sides from frame to frame while the orbit turns.
+  function coreBox() {
+    var R = CORE_R * 1.34 + 6, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (var i = 0; i < 48; i++) { var a = i / 48 * Math.PI * 2; P(Math.cos(a) * R, Math.sin(a) * R, 0); if (PR.x < x0) x0 = PR.x; if (PR.x > x1) x1 = PR.x; if (PR.y < y0) y0 = PR.y; if (PR.y > y1) y1 = PR.y; }
+    return { x0: x0, y0: y0, x1: x1, y1: y1 };
+  }
+  function hits(b, k) { return b.x0 < k.x1 && b.x1 > k.x0 && b.y0 < k.y1 && b.y1 > k.y0; }
+  function clearCore(vis, core, selId) {
+    var i, j, list = [];
+    vis.forEach(function (a) {
+      var sel = a.l.id === selId, sc = a.p.s * a.cs * (sel ? 1.2 : 1);
+      var hw = (a.hw || a.el.offsetWidth / 2) * sc + 3, hh = (a.el.offsetHeight / 2) * sc + 3;
+      a.ox = 0; a.oy = 0; a.bw = hw; a.bh = hh; a.moved = false;
+      list.push(a);
+    });
+    function box(a) { var x = a.p.x + a.ox, y = a.p.y + a.oy; return { x0: x - a.bw, y0: y - a.bh, x1: x + a.bw, y1: y + a.bh }; }
+    list.forEach(function (a) {
+      var b = box(a); if (!hits(b, core)) { a.avoid = ''; return; }
+      var cand = { L: [core.x0 - b.x1, 0], R: [core.x1 - b.x0, 0], U: [0, core.y0 - b.y1], D: [0, core.y1 - b.y0] };
+      var best = null, bc = 1e9;
+      ['L', 'R', 'U', 'D'].forEach(function (d) { var c = Math.abs(cand[d][0] || cand[d][1]); if (c < bc) { bc = c; best = d; } });
+      if (a.avoid && cand[a.avoid]) { var pc = Math.abs(cand[a.avoid][0] || cand[a.avoid][1]); if (pc <= bc * 1.6 + 6) best = a.avoid; }
+      a.avoid = best; a.ox = cand[best][0]; a.oy = cand[best][1]; a.moved = true;
+    });
+    // eased apart: only pairs where at least one card was nudged off the core, so untouched layouts stay as they were
+    for (var pass = 0; pass < 6; pass++) {
+      var any = false;
+      for (i = 0; i < list.length; i++) for (j = i + 1; j < list.length; j++) {
+        var a = list[i], b2 = list[j]; if (!a.moved && !b2.moved) continue;
+        var ra = box(a), rb = box(b2); if (!hits(ra, rb)) continue;
+        var ox = Math.min(ra.x1, rb.x1) - Math.max(ra.x0, rb.x0) + 4, oy = Math.min(ra.y1, rb.y1) - Math.max(ra.y0, rb.y0) + 4;
+        var ax = a.p.x + a.ox, bx = b2.p.x + b2.ox, ay = a.p.y + a.oy, by = b2.p.y + b2.oy;
+        if (ox < oy) { var sx = ax <= bx ? -1 : 1; if (a.moved && b2.moved) { a.ox += sx * ox / 2; b2.ox -= sx * ox / 2; } else if (a.moved) a.ox += sx * ox; else b2.ox -= sx * ox; }
+        else { var sy = ay <= by ? -1 : 1; if (a.moved && b2.moved) { a.oy += sy * oy / 2; b2.oy -= sy * oy / 2; } else if (a.moved) a.oy += sy * oy; else b2.oy -= sy * oy; }
+        a.moved = b2.moved = true; any = true;
+      }
+      // a nudged card must not be pushed back onto the core
+      list.forEach(function (a) {
+        if (!a.moved) return; var b = box(a); if (!hits(b, core)) return;
+        var cand = [[core.x0 - b.x1, 0], [core.x1 - b.x0, 0], [0, core.y0 - b.y1], [0, core.y1 - b.y0]], best = cand[0];
+        cand.forEach(function (c) { if (Math.abs(c[0] || c[1]) < Math.abs(best[0] || best[1])) best = c; });
+        a.ox += best[0]; a.oy += best[1]; any = true;
+      });
+      if (!any) break;
+    }
+  }
   var BAND = N > 1 ? Math.min(17, (R_OUT - R_IN) / (N - 1) * 0.3) : 17;
 
   /* ---------- device budget ---------- */
@@ -195,16 +244,19 @@
       ctx.strokeStyle = rgba(st.color, 0.85); ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = th.dark ? '#fff' : st.color; ctx.fillText(txt, tp.x, y + 3.5);
     });
     var pulse = 0.5 + 0.5 * Math.sin(TT * 3.2);
+    var cs0 = W3 < 700 ? 0.74 : 0.9;
+    vis.forEach(function (a) { a.cs = cs0; });
+    clearCore(vis, coreBox(), selected);
     var order = vis.filter(function (a) { return a.l.id !== selected; }).concat(vis.filter(function (a) { return a.l.id === selected; }));
     order.forEach(function (a) {
       var st = STAGES[a.l.si], sel = a.l.id === selected, cold = a.wz < -1;
       ringPath(a.wx, a.wy, 13, 0); ctx.fillStyle = 'rgba(0,0,0,' + (th.dark ? 0.4 : 0.2) + ')'; ctx.fill();
       if (Math.abs(a.wz) > 1) {
-        ctx.beginPath(); ctx.moveTo(a.an.x, a.an.y); ctx.lineTo(a.p.x, a.p.y);
+        ctx.beginPath(); ctx.moveTo(a.an.x, a.an.y); ctx.lineTo(a.p.x + a.ox, a.p.y + a.oy);
         ctx.lineWidth = sel ? 14 : 4; ctx.strokeStyle = rgba(st.color, sel ? 0.3 : 0.14); ctx.lineCap = 'round'; ctx.stroke();
         if (cold && !sel) ctx.setLineDash([4, 5]);
         ctx.lineWidth = sel ? 6 : 1.6; ctx.strokeStyle = sel ? st.color : (cold ? 'rgba(91,140,230,.85)' : rgba(st.color, 0.95)); ctx.stroke(); ctx.setLineDash([]);
-        if (sel) { ctx.beginPath(); ctx.moveTo(a.an.x, a.an.y); ctx.lineTo(a.p.x, a.p.y); ctx.lineWidth = 1.8; ctx.strokeStyle = th.dark ? '#ffffff' : 'rgba(255,255,255,.9)'; ctx.stroke(); }
+        if (sel) { ctx.beginPath(); ctx.moveTo(a.an.x, a.an.y); ctx.lineTo(a.p.x + a.ox, a.p.y + a.oy); ctx.lineWidth = 1.8; ctx.strokeStyle = th.dark ? '#ffffff' : 'rgba(255,255,255,.9)'; ctx.stroke(); }
       }
       ctx.beginPath(); ctx.arc(a.an.x, a.an.y, sel ? 7 : 3.4, 0, 6.3); ctx.fillStyle = st.color; ctx.fill();
       ctx.lineWidth = sel ? 2.5 : 1.5; ctx.strokeStyle = th.dark ? 'rgba(255,255,255,.85)' : (sel ? '#ffffff' : 'rgba(0,0,0,.45)'); ctx.stroke();
@@ -221,13 +273,12 @@
         }
       }
     });
-    var cs0 = W3 < 700 ? 0.74 : 0.9;
     vis.forEach(function (a) {
       var p = a.p, sel = a.l.id === selected, dn = clamp((p.w + 360) / 720, 0, 1);
       var op = 1 - 0.42 * dn * (sel ? 0.3 : 1), sc = p.s * cs0 * (sel ? 1.2 : 1);
       if (selected && !sel) op *= 0.72;
       if (sel) op = 1;
-      var hw = a.hw * sc + 10, hh = a.hh * sc + 10, px = clamp(p.x, Math.min(hw, W3 / 2), Math.max(W3 - hw, W3 / 2)), py = clamp(p.y, Math.min(hh, H3 / 2), Math.max(H3 - hh, H3 / 2)); // keep the whole card inside the frame
+      var hw = a.hw * sc + 10, hh = a.hh * sc + 10, px = clamp(p.x + a.ox, Math.min(hw, W3 / 2), Math.max(W3 - hw, W3 / 2)), py = clamp(p.y + a.oy, Math.min(hh, H3 / 2), Math.max(H3 - hh, H3 / 2)); // keep the whole card inside the frame
       a.el.style.transform = 'translate3d(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + sc.toFixed(3) + ')';
       a.el.style.opacity = op.toFixed(3);
       a.el.style.zIndex = sel ? '9999' : String(Math.round(3000 - p.w * 2));
