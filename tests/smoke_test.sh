@@ -118,7 +118,8 @@ TODAY_FU="$(fu_rel today)"
 FB="$(curl -s -b "$J" "$BASE/index.php")"
 [ "$(echo "$FB" | grep -o 'class="fuBadge fu-overdue"' | wc -l)" = 2 ]; ok $? "follow-ups: seeded board shows 2 red Overdue badges"
 [ "$(echo "$FB" | grep -o 'class="fuBadge fu-today"' | wc -l)" = 1 ]; ok $? "follow-ups: seeded board shows 1 amber Due today badge"
-[ "$(echo "$FB" | grep -o 'class="fuBadge fu-upcoming"' | wc -l)" = 2 ]; ok $? "follow-ups: seeded board shows 2 muted upcoming badges"
+UPCOMING=2; [ "$PRESET" = care-placement ] && UPCOMING=6 # care-placement demo set has 17 records, 6 with upcoming follow-ups
+[ "$(echo "$FB" | grep -o 'class="fuBadge fu-upcoming"' | wc -l)" = "$UPCOMING" ]; ok $? "follow-ups: seeded board shows $UPCOMING muted upcoming badges"
 echo "$FB" | grep -q 'class="fuBadge fu-none"'; ok $? "follow-ups: records without a date show a quiet '+ Follow-up' button (backward compatible)"
 echo "$FB" | grep -q "Overdue · $(fu_rel '-2 days' 'M j')"; ok $? "follow-ups: Overdue badge text names the date"
 echo "$FB" | grep -q '>Due today</button>'; ok $? "follow-ups: Due today badge text"
@@ -299,6 +300,9 @@ return \$c;
 PHP
 CRM_CONFIG="$TMP/config_demo.php" php "$ROOT/tools/seed_demo.php" "$PRESET" >/dev/null; ok $? "demo on: seed demo data"
 SEEDCOUNT="$(CRM_CONFIG="$TMP/config_demo.php" php -r 'require "'"$ROOT"'/src/bootstrap.php"; echo count(leads_all());')"
+DEMOCAP=$((SEEDCOUNT+2)) # cap sits 2 above the seeded count, so the demo can still add records before it fills up
+sed -i "s|\$c\['demo_max_leads'\] = 8;|\$c['demo_max_leads'] = $DEMOCAP;|" "$TMP/config_demo.php"
+grep -q "demo_max_leads'] = $DEMOCAP;" "$TMP/config_demo.php"; ok $? "demo on: record cap set to seeded count + 2 ($DEMOCAP)"
 CRM_CONFIG="$TMP/config_demo.php" php -S 127.0.0.1:$PORT2 -t "$ROOT/public" >"$TMP/server2.log" 2>&1 &
 SRV2=$!
 for i in $(seq 1 30); do curl -s -o /dev/null "$BASE2/login.php" && break; sleep 0.2; done
@@ -379,7 +383,7 @@ CONFIG_PATH="$TMP/config_demo.php"
 CRM_CONFIG="$CONFIG_PATH" php -r 'require "'"$ROOT"'/src/bootstrap.php"; $l=lead_find("demo_004"); exit(mb_strlen($l["note"]) <= 200 && mb_strlen($l["note"]) > 0 ? 0 : 1);'; ok $? "note length is capped (200 in this test)"
 N1="$(dpost '{"action":"create","name":"Cap Test 1"}')"; echo "$N1" | grep -q '"ok":true'; ok $? "demo user can create a record"
 for i in 2 3; do dpost "{\"action\":\"create\",\"name\":\"Cap Test $i\"}" >/dev/null; done
-[ "$(c2 -b "$DJ2" -H 'Content-Type: application/json' -H "X-CSRF-Token: $DCS" -d '{"action":"create","name":"Over the cap"}' "$BASE2/save.php")" = 409 ]; ok $? "record count is capped (409 at 8)"
+[ "$(c2 -b "$DJ2" -H 'Content-Type: application/json' -H "X-CSRF-Token: $DCS" -d '{"action":"create","name":"Over the cap"}' "$BASE2/save.php")" = 409 ]; ok $? "record count is capped (409 at the cap)"
 # XSS: hostile input must come back escaped on every page
 XSS='<script>alert(1)</script><img src=x onerror=alert(2)>"'"'"'><svg onload=alert(3)>'
 dpost "$(php -r 'echo json_encode(["action"=>"update","id"=>"demo_001","name"=>$argv[1],"company"=>$argv[1],"email"=>$argv[1],"phone"=>$argv[1],"summary"=>$argv[1],"note"=>$argv[1]]);' "$XSS")" >/dev/null

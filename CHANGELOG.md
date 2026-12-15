@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — fuller demo data
+- The 'care-placement' demo set in tools/seed_demo.php now has 17 made-up families instead of 6, spread across all five stages (New 4, Contacted 4, Consult 3, Placed 3, Done 3). It keeps the original 6 and adds 11 more in the same style, with hot Fast Track leads, cooled Drift Zone leads, 4 urgent flags, overdue, due-today and upcoming follow-ups, and 7 sample touches in all. The nightly reset loads the fuller set.
+- The smoke test sets its demo record cap to the seeded count + 2, and expects 6 upcoming follow-up badges for 'care-placement'.
+
 ## Unreleased — Log a touch
 - New **✓ Touch** button on every Board card, a **✓ Log a touch** button in the shared Tilty / Tilty 3D inspector, and a **Log a touch** panel on the lead page. Pick **Called**, **Emailed**, **Met** or **Texted**, add an optional short note (up to 200 characters), and it is logged.
 - A touch adds a **✓ Touch** entry to the lead's timeline, clears the urgent flag, and lifts the heat by 8 (never above 100). The lifted heat is saved as the record's heat, so it stays put.
