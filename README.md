@@ -9,6 +9,7 @@ A phone-first board CRM for small teams. Each person or family is a card. Tap a 
 - **Show or hide columns.** The pill bar at the top (stage name, colored dot, count, plus **All**) turns each column on or off. Tap several pills; the columns that stay expand to fill the width. Your choice is remembered in that browser. The pills are buttons, so they work with touch, mouse and keyboard.
 - **Move cards two ways.** Pick a stage in the dropdown on a card, or drag the card to another column (mouse, pen or touch: on a phone or iPad press and hold the card for a moment, then drag). The target column lights up. You cannot drop a card into a hidden column, but the dropdown still offers every stage.
 - **Follow-up dates.** Give any card a follow-up date in two taps: **Tomorrow**, **+3 days**, **Next Mon**, **Clear**, or any date from the date picker. Cards show a red **Overdue · Dec 9** badge, an amber **Due today** badge, or a quiet **Follow-up · Dec 14** badge. The **Due** pill at the top (with a count) shows only the cards that are overdue or due today, in every column, until you tap it again. See [Follow-up dates](#follow-up-dates).
+- **Log a touch.** Tap **✓ Touch** on a card (or **✓ Log a touch** in the Tilty inspector, or on the lead page) and pick **Called**, **Emailed**, **Met** or **Texted**, with an optional short note. It goes on the lead's timeline, clears the urgent flag and lifts the heat by 8, then offers the next follow-up date.
 - **Three ways to look: Board, Tilty, Tilty 3D.** Switch from the classic columns to **Tilty**, a diagonal slope where hot early leads stand out in Fast Track and cooling late deals sink into the Drift Zone, or **Tilty 3D**, a tilted orbit where stages ring a glowing core and heat is height. Drag, tap, change the stage and edit notes right there. Same records, same pills, no extra installs. See [Three views](#three-views-board-tilty-tilty-3d).
 - **Color-coded columns.** Every stage is its own column with its own color, so you see the whole pipeline at a glance. On an iPad in landscape all columns sit side by side. On an iPhone you swipe sideways, one column at a time, and each column's colored header stays at the top as you scroll.
 - **Config-driven.** Name, colors, timezone, phone numbers and pipeline stages (labels and a color for each) are all set in one `config.php`. It ships with two presets:
@@ -213,7 +214,7 @@ Options after the address: `?theme=light|paper|slate|midnight`, `?speed=0..15` (
 ## Project layout
 ```
 public/          the only folder the web server serves (pages, assets, webhooks/, embed.php = the login-free, self-moving embed for an <iframe>, demo mode only)
-src/             shared PHP: config, storage, login + CSRF, demo mode, follow-up dates, heat, Twilio checks, views
+src/             shared PHP: config, storage, login + CSRF, demo mode, follow-up dates, heat, touches, Twilio checks, views
 tools/           hash_password.php, seed_demo.php, reset_demo.php, backup.sh, scrub_check.sh
 tests/           smoke_test.sh (end-to-end test against PHP's built-in server), followup_unit_test.php, heat_unit_test.php, followup_presets_test.js
 deploy/          nginx example

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Log a touch
+- New **✓ Touch** button on every Board card, a **✓ Log a touch** button in the shared Tilty / Tilty 3D inspector, and a **Log a touch** panel on the lead page. Pick **Called**, **Emailed**, **Met** or **Texted**, add an optional short note (up to 200 characters), and it is logged.
+- A touch adds a **✓ Touch** entry to the lead's timeline, clears the urgent flag, and lifts the heat by 8 (never above 100). The lifted heat is saved as the record's heat, so it stays put.
+- After a touch on the board or in the inspector, the sheet offers the next follow-up: **Tomorrow**, **+3 days**, **Next Mon**, or **Keep** the current date.
+- New CSRF-protected `touch` action in `save.php`. The kind must be one of the four (anything else gets HTTP 400). An optional `followup_at` sets the follow-up date in the same save. Touches live only in the timeline, so older data files work unchanged.
+- Demo visitors can log touches, with the same rate limits, and touches count toward the demo's timeline limit.
+- `tools/seed_demo.php` gives a few demo records sample touches, so the nightly reset shows them.
+- New `src/touch.php`, `tests/touch_unit_test.php`, and smoke-test checks for the touch action.
+
 ## Unreleased — a small self-moving embed for other sites
 - New `embed.php`: a read-only, login-free, cookie-free picture of the Tilty 3D orbit that slowly turns by itself, made to sit in an `<iframe>` on another page. Same demo records, same Clean Light look and Edge-On Heat angle (14° pitch, -6° roll, -24° yaw), same pulsing follow-up halos, and a "selected" card that walks through the leads needing attention. No header, toolbar, banner or tweak panel.
 - It answers only while `demo_mode` is on (otherwise HTTP 403), accepts only GET and HEAD, and sends names, stage, heat and follow-up dates only: no notes, phones or emails.

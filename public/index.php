@@ -67,7 +67,7 @@ function card(array $lead, array $stages, string $today): void
     </div>
     <div class="name"><a href="lead.php?id=<?= urlencode($id) ?>"><?= h($lead['name'] ?? 'Unnamed') ?></a></div>
     <?php if (!empty($lead['company'])): ?><div class="sub"><?= h($lead['company']) ?></div><?php endif; ?>
-    <div class="fuRow"><button type="button" class="fuBadge fu-<?= h($fu['state'] ?? 'none') ?>" data-action="followup" title="<?= h($fu['title'] ?? 'Set a follow-up date') ?>" aria-label="Follow-up: <?= h($fu ? $fu['text'] . ' (' . $fu['title'] . ')' : 'none set') ?>. Tap to change."><?= h($fu['text'] ?? '＋ Follow-up') ?></button></div>
+    <div class="fuRow"><button type="button" class="touchBtn" data-action="touch" title="Log a touch: called, emailed, met or texted" aria-label="Log a touch for <?= h($lead['name'] ?? '') ?>">✓ Touch</button><button type="button" class="fuBadge fu-<?= h($fu['state'] ?? 'none') ?>" data-action="followup" title="<?= h($fu['title'] ?? 'Set a follow-up date') ?>" aria-label="Follow-up: <?= h($fu ? $fu['text'] . ' (' . $fu['title'] . ')' : 'none set') ?>. Tap to change."><?= h($fu['text'] ?? '＋ Follow-up') ?></button></div>
     <div class="noteBox" data-action="note" role="button" tabindex="0">
       <div class="noteHead"><span>📝 <?= h(cfg()['note_label']) ?></span><span class="pencil">✏️</span></div>
       <div class="noteText"><?= $note !== '' ? nl2br(h($note)) : '<span class="muted">Tap to add the next step.</span>' ?></div>
@@ -162,6 +162,29 @@ page_start('Board', 'board', ['views.css']);
   </div>
   <label for="fuDate">Or pick any date<input type="date" id="fuDate"></label>
   <div class="sheetActions"><button type="button" class="ghost" id="fuCancel">Cancel</button><button type="button" id="fuSave">Save date</button></div>
+</div>
+<div class="sheet" id="touchSheet" role="dialog" aria-modal="true" aria-labelledby="touchTitle">
+  <div class="touchStep" id="touchStep1">
+    <div class="sheetTitle" id="touchTitle">✓ Log a touch · <span id="touchName"></span></div>
+    <div class="touchKinds" role="group" aria-label="What happened">
+      <button type="button" class="touchKind" data-kind="called" aria-pressed="false"><i>☎</i>Called</button>
+      <button type="button" class="touchKind" data-kind="emailed" aria-pressed="false"><i>✉</i>Emailed</button>
+      <button type="button" class="touchKind" data-kind="met" aria-pressed="false"><i>🤝</i>Met</button>
+      <button type="button" class="touchKind" data-kind="texted" aria-pressed="false"><i>💬</i>Texted</button>
+    </div>
+    <label for="touchNote">Short note (optional)<input type="text" id="touchNote" maxlength="200" placeholder="What was said?"></label>
+    <div class="sheetActions"><button type="button" class="ghost" id="touchCancel">Cancel</button><button type="button" id="touchSave" disabled>Log touch</button></div>
+  </div>
+  <div class="touchStep" id="touchStep2" hidden>
+    <div class="sheetTitle">✓ <span id="touchDone"></span> · next follow-up?</div>
+    <div class="fuCurrent" id="touchFuCurrent"></div>
+    <div class="fuPresets">
+      <button type="button" class="fuPreset" data-touchfu="tomorrow">Tomorrow<small></small></button>
+      <button type="button" class="fuPreset" data-touchfu="plus3">+3 days<small></small></button>
+      <button type="button" class="fuPreset" data-touchfu="nextmon">Next Mon<small></small></button>
+      <button type="button" class="fuPreset fuClear" data-touchfu="keep">Keep<small>As it is</small></button>
+    </div>
+  </div>
 </div>
 <script>window.CRM_TODAY = <?= json_encode($today) ?>;</script>
 <script>window.CRM_REFRESH = <?= max(0, cfg()['auto_refresh_seconds']) ?>;</script>

@@ -114,6 +114,36 @@ switch ($action) {
         });
         break;
 
+    case 'touch': // log that someone was reached: timeline entry, urgent cleared, heat lifted a little, optional new follow-up date
+        $kind = touch_kind($in['kind'] ?? null);
+        if ($kind === null) {
+            bad_request('Touch must be one of: Called, Emailed, Met, Texted.');
+        }
+        $touchNote = clean_text($in['touch_note'] ?? '', TOUCH_NOTE_MAX);
+        $touchFollow = null; // null = keep the current follow-up date
+        if (array_key_exists('followup_at', $in)) {
+            $touchFollow = followup_parse($in['followup_at']);
+            if ($touchFollow === null) {
+                bad_request('Follow-up must be a real date written YYYY-MM-DD, or empty to clear it.');
+            }
+        }
+        $stageIds = array_keys($stages);
+        $today = date('Y-m-d');
+        $ok = lead_update($id, function (array &$l) use ($kind, $touchNote, $touchFollow, $stageIds, $today) {
+            timeline_add($l, 'Touch', touch_body($kind, $touchNote), ['kind' => $kind]);
+            $l['heat'] = touch_heat_after(heat_of($l, $stageIds, $today));
+            $l['urgent'] = false;
+            $l['last_touch_at'] = date('c');
+            $l['last_touch'] = $kind;
+            if ($touchFollow === '') {
+                unset($l['followup_at']);
+            } elseif (is_string($touchFollow)) {
+                $l['followup_at'] = $touchFollow;
+            }
+        });
+        $redirect = 'lead.php?id=' . urlencode($id);
+        break;
+
     case 'add_note': // a timeline entry
         $body = clean_text($in['body'] ?? '');
         if ($body !== '') {
@@ -191,6 +221,11 @@ if (is_json_request()) {
     $extra = $followup !== null ? ['followup_at' => $followup] : [];
     if ($ok && $heat !== null && ($l = lead_find($id))) { // the heat now in effect (saved or automatic) and the stage
         $extra += ['heat' => heat_of($l, array_keys($stages), date('Y-m-d')), 'heat_set' => heat_is_set($l), 'status' => stage_of($l)];
+    }
+    if ($ok && $action === 'touch' && ($l = lead_find($id))) { // what changed, so the page can update without a reload
+        $fu = followup_parse($l['followup_at'] ?? null);
+        $extra += ['heat' => heat_of($l, array_keys($stages), date('Y-m-d')), 'heat_set' => heat_is_set($l), 'urgent' => false,
+                   'followup_at' => ($fu === null ? '' : $fu), 'kind' => (string)($l['last_touch'] ?? '')];
     }
     echo json_encode(['ok' => $ok, 'id' => $id] + $extra);
     exit;

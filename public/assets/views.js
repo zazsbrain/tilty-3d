@@ -205,6 +205,7 @@
     var d = e.detail || {}, l = byId(d.id); if (!l) return;
     if ('followup_at' in d) l.followup = d.followup_at || '';
     if ('note' in d) l.note = d.note;
+    if (d.touch) { if (typeof d.heat === 'number') { l.heat = d.heat; l.heatSet = !!d.heat_set; } l.urgent = false; }
     refreshAuto(l); render();
   });
 
@@ -318,7 +319,8 @@
           (l.heatSet ? '<button type="button" data-act="auto" title="Let the CRM work out the heat again">Auto heat</button>' : '') + '</div>' +
         '<div class="btns"><span class="lbl">Flags</span>' +
           '<button type="button" data-act="urgent" class="' + (l.urgent ? 'on' : '') + '">' + (l.urgent ? 'Unflag urgent' : 'Flag urgent') + '</button>' +
-          '<button type="button" data-act="fu">\ud83d\udcc5 Follow-up\u2026</button></div>' +
+          '<button type="button" data-act="fu">\ud83d\udcc5 Follow-up\u2026</button>' +
+          '<button type="button" data-act="touch" class="touchInsp">\u2713 Log a touch</button></div>' +
       '</div>' +
       '<div class="inspNote"><label for="inspNote">\ud83d\udcdd ' + esc(NOTE_LABEL) + ' notes</label>' +
         '<textarea id="inspNote" rows="4" maxlength="2000" placeholder="What happens next?">' + esc(l.note) + '</textarea>' +
@@ -335,6 +337,7 @@
     else if (a === 'auto') saveStageHeat(l, l.si, '');
     else if (a === 'urgent') toggleUrgent(l);
     else if (a === 'fu') openFollowup(l);
+    else if (a === 'touch') { if (window.cbOpenTouch) window.cbOpenTouch(l.id); }
     else if (a === 'note') {
       var ta = $('inspNote'); if (!ta) return;
       saveNote(l, ta.value.trim());

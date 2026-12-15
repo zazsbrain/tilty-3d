@@ -44,6 +44,7 @@ done
 php "$ROOT/tools/seed_demo.php" "$PRESET" >/dev/null; ok $? "seed demo data"
 php "$ROOT/tests/followup_unit_test.php" > "$TMP/fu_unit.txt" 2>&1; ok $? "follow-ups: unit tests (dates, states, seed dates) pass"
 php "$ROOT/tests/heat_unit_test.php" > "$TMP/heat_unit.txt" 2>&1; ok $? "heat: unit tests (0..100 validation, automatic heat, records without heat) pass"
+php "$ROOT/tests/touch_unit_test.php" > "$TMP/touch_unit.txt" 2>&1; ok $? "touches: unit tests (kinds, heat lift, timeline text) pass"
 if command -v node >/dev/null 2>&1; then node "$ROOT/tests/followup_presets_test.js" > "$TMP/fu_js.txt" 2>&1; ok $? "follow-ups: JS preset tests (Tomorrow, +3 days, Next Mon, badges) pass"; else log "SKIP  JS preset tests (node not installed)"; fi
 
 php -S 127.0.0.1:$PORT -t "$ROOT/public" >"$TMP/server.log" 2>&1 &
@@ -259,10 +260,29 @@ UPL="$(cd "$ROOT" && grep -rIlE 'move_uploaded_file|type="file"' --include='*.ph
 CRM_CONFIG="$TMP/config.php" php "$ROOT/tools/reset_demo.php" >/dev/null 2>&1; [ $? -ne 0 ]; ok $? "demo off: reset_demo.php refuses to run"
 php -r 'require "'"$ROOT"'/src/bootstrap.php"; exit(lead_find("demo_002") ? 0 : 1);'; ok $? "demo off: data untouched by refused reset"
 
+# ---- Log a touch ----
+curl -s -b "$J" "$BASE/index.php" | grep -q 'data-action="touch"'; ok $? "touches: board cards have a Touch button"
+curl -s -b "$J" "$BASE/index.php" | grep -q 'id="touchSheet"'; ok $? "touches: board has the touch sheet"
+TOUCHLEAD="$(php -r 'require "'"$ROOT"'/src/bootstrap.php"; foreach (leads_all() as $l) { foreach ($l["timeline"] ?? [] as $e) { if (($e["type"] ?? "") === "Touch") { echo $l["id"]; break 2; } } }')"
+[ -n "$TOUCHLEAD" ] && curl -s -b "$J" "$BASE/lead.php?id=$TOUCHLEAD" | grep -q 'type-touch'; ok $? "touches: seeded touch shows on the lead timeline (${TOUCHLEAD:-none})"
+tjson() { curl -s -b "$J" -H 'Content-Type: application/json' -H 'Accept: application/json' -H "X-CSRF-Token: $CSRF" -d "$1" "$BASE/save.php"; }
+CSRF="$(curl -s -b "$J" "$BASE/index.php" | grep -o 'name="csrf-token" content="[0-9a-f]*"' | sed 's/.*content="//; s/"//')"
+php -r 'require "'"$ROOT"'/src/bootstrap.php"; lead_update("demo_001", function (&$l) { $l["urgent"] = true; });'
+BEFORE="$(php -r 'require "'"$ROOT"'/src/bootstrap.php"; $l=lead_find("demo_001"); echo heat_of($l, array_keys(pipeline()["stages"]), date("Y-m-d"));')"
+R="$(tjson '{"action":"touch","id":"demo_001","kind":"called","touch_note":"Smoke touch note"}')"
+echo "$R" | grep -q '"ok":true'; ok $? "touches: valid touch is saved ($R)"
+php -r 'require "'"$ROOT"'/src/bootstrap.php"; $l=lead_find("demo_001"); $t=end($l["timeline"]); exit(empty($l["urgent"]) && $t["type"]==="Touch" && $t["body"]==="Called · Smoke touch note" && $l["heat"]===min(100,(int)$argv[1]+8) ? 0 : 1);' "$BEFORE"; ok $? "touches: timeline entry added, urgent cleared, heat lifted by 8"
+curl -s -b "$J" "$BASE/lead.php?id=demo_001" | grep -q 'Called · Smoke touch note'; ok $? "touches: new touch appears on the lead page"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -b "$J" -H 'Content-Type: application/json' -H 'Accept: application/json' -H "X-CSRF-Token: $CSRF" -d '{"action":"touch","id":"demo_001","kind":"fax"}' "$BASE/save.php")" = 400 ]; ok $? "touches: unknown kind gets 400"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -b "$J" -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"action":"touch","id":"demo_001","kind":"met"}' "$BASE/save.php")" = 403 ]; ok $? "touches: missing CSRF token gets 403"
+tjson '{"action":"touch","id":"demo_002","kind":"emailed","followup_at":"'"$(date -d '+3 days' +%F)"'"}' >/dev/null
+php -r 'require "'"$ROOT"'/src/bootstrap.php"; $l=lead_find("demo_002"); exit(($l["followup_at"] ?? "") === date("Y-m-d", strtotime("+3 days")) ? 0 : 1);'; ok $? "touches: optional follow-up date is saved with the touch"
+
+curl -s -D - -o /dev/null "$BASE/embed.php" | tr -d '\r' | grep -qi '^x-frame-options: DENY'; ok $? "demo off: embed.php refusal cannot be framed"
+
 LOGOUT_OK=$(code -b "$J" -c "$J" --data-urlencode "csrf=$CSRF" "$BASE/logout.php"); [ "$LOGOUT_OK" = 302 ]; ok $? "logout"
 [ "$(code -b "$J" "$BASE/index.php")" = 302 ]; ok $? "board locked again after logout"
 [ "$(code "$BASE/embed.php")" = 403 ]; ok $? "demo off: embed.php is closed (403), so real data is never public"
-curl -s -D - -o /dev/null "$BASE/embed.php" | tr -d '\r' | grep -qi '^x-frame-options: DENY'; ok $? "demo off: embed.php refusal cannot be framed"
 # ---- Demo mode ON: separate config, data folder and server ----
 PORT2=$((PORT+1)); BASE2="http://127.0.0.1:$PORT2"
 cat > "$TMP/config_demo.php" <<PHP

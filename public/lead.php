@@ -87,6 +87,22 @@ page_start((string)$lead['name']);
     </div>
   </form>
 
+  <section class="panel" id="touchPanel">
+    <h2>✓ Log a touch</h2>
+    <form method="post" action="save.php" class="touchLeadForm">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="touch"><input type="hidden" name="id" value="<?= h($id) ?>">
+      <div class="touchKinds" role="group" aria-label="What happened">
+        <button type="submit" class="touchKind" name="kind" value="called"><i>☎</i>Called</button>
+        <button type="submit" class="touchKind" name="kind" value="emailed"><i>✉</i>Emailed</button>
+        <button type="submit" class="touchKind" name="kind" value="met"><i>🤝</i>Met</button>
+        <button type="submit" class="touchKind" name="kind" value="texted"><i>💬</i>Texted</button>
+      </div>
+      <label for="touchLeadNote">Short note (optional)<input type="text" id="touchLeadNote" name="touch_note" maxlength="200" placeholder="What was said?"></label>
+      <p class="muted">Logs it on the timeline, clears the urgent flag and lifts the heat a little. Change the next follow-up date above.</p>
+    </form>
+  </section>
+
   <section class="panel">
     <h2>Contacts</h2>
     <?php foreach ($lead['contacts'] ?? [] as $c): ?>
@@ -109,7 +125,7 @@ page_start((string)$lead['name']);
       <div class="actions"><button type="submit">Add note</button></div>
     </form>
     <?php if (!$timeline): ?><p class="muted">No activity yet.</p><?php endif; ?>
-    <?php foreach ($timeline as $e): $icon = ['Text' => '💬', 'Voicemail' => '📞', 'Stage' => '➡️'][$e['type']] ?? '📝'; ?>
+    <?php foreach ($timeline as $e): $icon = ['Text' => '💬', 'Voicemail' => '📞', 'Stage' => '➡️', 'Touch' => '✓'][$e['type']] ?? '📝'; ?>
       <div class="event type-<?= h(strtolower((string)$e['type'])) ?>">
         <div class="eventTop"><span><?= $icon ?> <?= h($e['type']) ?><?= !empty($e['from']) ? ' · ' . h($e['from']) : '' ?></span><span><?= h(human_time($e['time'])) ?></span></div>
         <div class="eventBody"><?= nl2br(h($e['body'] ?? '')) ?></div>

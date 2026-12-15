@@ -64,6 +64,9 @@
     } else if (action === 'followup') {
       e.preventDefault();
       openFu(card);
+    } else if (action === 'touch') {
+      e.preventDefault();
+      openTouch(card);
     }
   });
 
@@ -342,10 +345,91 @@
     setInterval(function () {
       if (sheet && sheet.classList.contains('open')) return;
       if (fuSheet && fuSheet.classList.contains('open')) return;
+      if (touchSheet && touchSheet.classList.contains('open')) return;
       if (drag && drag.active) return;
       if (window.cbViewsBusy && window.cbViewsBusy()) return; // someone is working in the Tilty / Tilty 3D view
       if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
       location.reload();
     }, secs * 1000);
+  }
+
+  // ---- Log a touch: pick Called / Emailed / Met / Texted, optional short note, then offer the next follow-up ----
+  var touchSheet = document.getElementById('touchSheet');
+  var touchCard = null, touchKind = '', touchId = '';
+  function touchStep(n) {
+    document.getElementById('touchStep1').hidden = n !== 1;
+    document.getElementById('touchStep2').hidden = n !== 2;
+  }
+  function openTouch(card) {
+    if (!touchSheet || !card) return;
+    touchCard = card; touchId = card.dataset.id; touchKind = '';
+    document.getElementById('touchName').textContent = card.dataset.name || '';
+    document.getElementById('touchNote').value = '';
+    touchSheet.querySelectorAll('.touchKind').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+    document.getElementById('touchSave').disabled = true;
+    touchStep(1);
+    shade.style.display = 'block';
+    touchSheet.classList.add('open');
+  }
+  function closeTouch() {
+    if (!touchSheet) return;
+    touchSheet.classList.remove('open');
+    setTimeout(function () {
+      var anyOpen = [sheet, fuSheet, touchSheet].some(function (x) { return x && x.classList.contains('open'); });
+      if (!anyOpen) shade.style.display = 'none';
+    }, 200);
+    touchCard = null;
+  }
+  window.cbOpenTouch = function (id) { openTouch(document.getElementById('lead-' + id)); };
+  if (touchSheet) {
+    touchSheet.addEventListener('click', function (e) {
+      var k = e.target.closest('.touchKind');
+      if (k) {
+        touchKind = k.dataset.kind;
+        touchSheet.querySelectorAll('.touchKind').forEach(function (b) { b.setAttribute('aria-pressed', b === k ? 'true' : 'false'); });
+        document.getElementById('touchSave').disabled = false;
+        return;
+      }
+      var f = e.target.closest('[data-touchfu]');
+      if (f) {
+        var choice = f.dataset.touchfu, id = touchId;
+        if (choice === 'keep') { closeTouch(); return; }
+        var date = FU.presets(TODAY)[choice];
+        post({ action: 'followup', id: id, followup_at: date }).then(function (d) {
+          if (!d.ok) return;
+          var card = document.getElementById('lead-' + id);
+          if (card) { card.dataset.followup = d.followup_at || ''; if (typeof badgeFor === 'function') badgeFor(card, card.dataset.followup); }
+          if (typeof applyDue === 'function') applyDue();
+          document.dispatchEvent(new CustomEvent('cb:changed', { detail: { id: id, followup_at: d.followup_at || '' } }));
+          closeTouch();
+        });
+      }
+    });
+    document.getElementById('touchCancel').addEventListener('click', closeTouch);
+    document.getElementById('touchSave').addEventListener('click', function () {
+      if (!touchCard || !touchKind) return;
+      var id = touchId, card = touchCard;
+      var note = document.getElementById('touchNote').value.trim();
+      post({ action: 'touch', id: id, kind: touchKind, touch_note: note }).then(function (d) {
+        if (!d.ok) return;
+        card.classList.remove('urgent');
+        var dot = card.querySelector('.urgentDot'); if (dot) dot.textContent = '\u26aa';
+        var tm = card.querySelector('.cardTime'); if (tm) tm.textContent = 'Just now';
+        document.dispatchEvent(new CustomEvent('cb:changed', { detail: { id: id, touch: true, heat: d.heat, heat_set: d.heat_set, urgent: false } }));
+        var label = { called: 'Called', emailed: 'Emailed', met: 'Met', texted: 'Texted' }[touchKind] || 'Touch logged';
+        document.getElementById('touchDone').textContent = label + ' logged';
+        var cur = card.dataset.followup || '';
+        var desc = FU.describe(cur, TODAY);
+        document.getElementById('touchFuCurrent').textContent = desc.state ? 'Now: ' + desc.text : 'No follow-up date yet.';
+        var pr = FU.presets(TODAY);
+        touchSheet.querySelectorAll('[data-touchfu]').forEach(function (b) {
+          var v = pr[b.dataset.touchfu];
+          if (v) b.querySelector('small').textContent = FU.nice(v);
+        });
+        touchStep(2);
+      });
+    });
+    shade.addEventListener('click', closeTouch);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && touchSheet.classList.contains('open')) closeTouch(); });
   }
 })();

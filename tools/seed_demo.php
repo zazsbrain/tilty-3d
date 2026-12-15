@@ -23,6 +23,7 @@ $sets = [
     'care-placement' => [
         'followups' => [0 => '-2 days', 1 => 'today', 2 => '-1 day', 3 => '+2 days', 4 => '+5 days'],
         'heat' => [0 => 88, 1 => 30, 2 => 33, 3 => 60, 4 => 31, 5 => 22],
+        'touches' => [2 => [['called', 'Left a voicemail for Daniel', 1500]], 3 => [['met', 'Walked through the floor plan', 4300]], 4 => [['called', 'Settling in well', 9000]]],
         'leads' => [
             ['The Rivera Family', '', '(213) 555-0101', 'ana.rivera@example.com', 'new', true,
              'Daughter Ana called about memory care for her father. Wants options near the coast. Call back after 3 PM.', 25,
@@ -43,6 +44,7 @@ $sets = [
     'rainbow-sales' => [
         'followups' => [0 => 'today', 1 => '-2 days', 3 => '+2 days', 4 => '-1 day', 5 => '+5 days'],
         'heat' => [0 => 91, 1 => 24, 2 => 62, 3 => 58, 4 => 77, 5 => 29, 6 => 96],
+        'touches' => [1 => [['emailed', 'Sent the intro and a price sheet', 2000]], 4 => [['called', 'Walked Owen through the demo', 3900]], 6 => [['met', 'Signed at the kickoff meeting', 8900]]],
         'leads' => [
             ['Sam Ortiz', 'Brightside Bakery', '(213) 555-0161', 'sam@example.com', 'new', true, 'Wants AI to answer catering questions on the website.', 15, [], []],
             ['Priya Nair', 'Nair Dental', '', 'priya@example.org', 'waiting', false, 'Sent intro email. Waiting for reply.', 2000, [], []],
@@ -75,6 +77,13 @@ foreach ($sets[$set]['leads'] as $n => $r) {
     if (isset($r[10])) { $lead['outcome'] = $r[10]; }
     if (isset($sets[$set]['heat'][$n])) { $lead['heat'] = $sets[$set]['heat'][$n]; }
     if (isset($sets[$set]['followups'][$n])) { $lead['followup_at'] = date('Y-m-d', strtotime($sets[$set]['followups'][$n])); }
+    if (isset($sets[$set]['touches'][$n])) { // sample touches, so the timeline shows "Log a touch" entries
+        foreach ($sets[$set]['touches'][$n] as [$kind, $note, $minsAgo]) {
+            $lead['timeline'][] = ['id' => bin2hex(random_bytes(6)), 'type' => 'Touch', 'kind' => $kind, 'body' => touch_body($kind, $note), 'time' => $ago($minsAgo)];
+            $lead['last_touch'] = $kind;
+            $lead['last_touch_at'] = $ago($minsAgo);
+        }
+    }
     $leads[] = $lead;
 }
 $items = [];

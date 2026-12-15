@@ -143,3 +143,18 @@ audio{width:100%;margin-top:8px}
 .pillDue[aria-pressed="true"] .n{background:#1d2433;color:#fff}
 .pillDue.hasOverdue[aria-pressed="false"]{border-color:#ff6b6b;box-shadow:0 0 0 3px rgba(255,107,107,.4)}
 .pillDue.hasOverdue[aria-pressed="false"] .n{background:#c81e1e;color:#fff}
+
+/* Log a touch */
+.fuRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.touchBtn{font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;border:2px solid #16a34a;background:#ecfdf3;color:#166534;cursor:pointer;min-height:28px}
+.touchBtn:focus-visible,.touchKind:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.touchKinds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
+@media(max-width:520px){.touchKinds{grid-template-columns:repeat(2,1fr)}}
+.touchKind{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;padding:8px 6px;border-radius:16px;font-size:16px;font-weight:800;background:#ecfdf3;border:2px solid #86efac;color:#14532d;cursor:pointer}
+.touchKind i{font-style:normal;font-size:22px}
+.touchKind[aria-pressed="true"]{background:#16a34a;border-color:#15803d;color:#fff}
+#touchSheet label,.touchLeadForm label{display:block;font-weight:700;margin-top:6px}
+#touchSheet input[type=text],.touchLeadForm input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:2px solid #d1d5db;border-radius:12px;font-size:16px}
+#touchSave:disabled{opacity:.5;cursor:not-allowed}
+.event.type-touch{border-left-color:#16a34a}
+.insp .btns .touchInsp{border-color:#16a34a;color:#166534;font-weight:800}
