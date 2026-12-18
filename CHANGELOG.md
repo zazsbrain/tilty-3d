@@ -1,16 +1,19 @@
 # Changelog
 
-## Unreleased — the middle of the Tilty 3D orbit is the SOLD goal
+## 0.8.0 — 2026-12-18
+Log a touch, a gold SOLD bullseye at the center of the orbit, a login-free self-moving embed for other sites, demo links that land straight in the demo, and a fuller demo set.
+
+### The middle of the Tilty 3D orbit is the SOLD goal
 - The center of the Tilty 3D orbit, and of the homepage embed (`embed.php`), is now a bright gold bullseye labeled **SOLD**, the goal the rings spiral toward. Before, it showed the last stage's name and color, which was a dull gray DONE on the 'care-placement' pipeline. It reads clearly on Clean Light, Warm Paper, Dark Slate and Midnight.
 - New `orbit_core_label` setting in `config.php` (default `SOLD`, up to 12 characters; empty falls back to SOLD). Existing `config.php` files need no change.
 - Stage names and colors are unchanged everywhere else: Board columns, stage pills, the Done filter and the stage rings.
 - Cards that would cover the gold SOLD bullseye are nudged aside (the shortest move left, right, up or down), and nudged cards that land on each other are eased apart, so SOLD stays readable with the cards showing in the Tilty 3D view and the embed. Only card positions on screen change: the records, each card's place on its ring, card size, pulse speed and the default angle are unchanged, and each card's stem now ends at the nudged card.
 
-## Unreleased — fuller demo data
+### Fuller demo data
 - The 'care-placement' demo set in tools/seed_demo.php now has 17 made-up families instead of 6, spread across all five stages (New 4, Contacted 4, Consult 3, Placed 3, Done 3). It keeps the original 6 and adds 11 more in the same style, with hot Fast Track leads, cooled Drift Zone leads, 4 urgent flags, overdue, due-today and upcoming follow-ups, and 7 sample touches in all. The nightly reset loads the fuller set.
 - The smoke test sets its demo record cap to the seeded count + 2, and expects 6 upcoming follow-up badges for 'care-placement'.
 
-## Unreleased — Log a touch
+### Log a touch
 - New **✓ Touch** button on every Board card, a **✓ Log a touch** button in the shared Tilty / Tilty 3D inspector, and a **Log a touch** panel on the lead page. Pick **Called**, **Emailed**, **Met** or **Texted**, add an optional short note (up to 200 characters), and it is logged.
 - A touch adds a **✓ Touch** entry to the lead's timeline, clears the urgent flag, and lifts the heat by 8 (never above 100). The lifted heat is saved as the record's heat, so it stays put.
 - After a touch on the board or in the inspector, the sheet offers the next follow-up: **Tomorrow**, **+3 days**, **Next Mon**, or **Keep** the current date.
@@ -19,14 +22,14 @@
 - `tools/seed_demo.php` gives a few demo records sample touches, so the nightly reset shows them.
 - New `src/touch.php`, `tests/touch_unit_test.php`, and smoke-test checks for the touch action.
 
-## Unreleased — a small self-moving embed for other sites
+### A small self-moving embed for other sites
 - New `embed.php`: a read-only, login-free, cookie-free picture of the Tilty 3D orbit that slowly turns by itself, made to sit in an `<iframe>` on another page. Same demo records, same Clean Light look and Edge-On Heat angle (14° pitch, -6° roll, -24° yaw), same pulsing follow-up halos, and a "selected" card that walks through the leads needing attention. No header, toolbar, banner or tweak panel.
 - It answers only while `demo_mode` is on (otherwise HTTP 403), accepts only GET and HEAD, and sends names, stage, heat and follow-up dates only: no notes, phones or emails.
 - Which sites may show it is the new `embed_frame_ancestors` setting in `config.php` (space-separated origins such as `https://example.com https://*.example.com`; empty means this site only). It is sent as a `frame-ancestors` rule together with a strict content-security policy. Every other page still sends `X-Frame-Options: DENY`.
 - Light on phones and tablets: pauses when the tab is hidden or the frame is scrolled out of view, holds still for visitors who ask for reduced motion, caps the pixel ratio and canvas size, draws 30 frames a second on touch devices, no libraries, no fonts, no images. Options: `?theme=light|paper|slate|midnight`, `?speed=0..15`, `?link=0`.
 - Smoke test covers the embed (no cookie, no redirect, no X-Frame-Options, frame-ancestors list, no private fields, POST refused, closed with demo mode off). The stale check for the saved view in the smoke test now matches the 0.7.0+ behaviour.
 
-## Unreleased — the demo link lands in the demo
+### The demo link lands in the demo
 - With demo mode on, a logged-out visitor who opens the board (`/` or `index.php`) is signed in as a demo visitor automatically, the same way **Try the demo** does, and is redirected to `index.php?view=tilty3d`. Before, the visitor was sent to the login page first.
 - `?view=board`, `?view=tilty` and `?view=tilty3d` open that view, for signed-in visitors too. The view from the link is remembered in that browser. An unknown value is ignored.
 - Only when `demo_mode` is true, and only for GET requests. With demo mode off, logged-out visitors still go to the login page. `/login.php` still shows the admin login, and demo visitors still get 403 on admin pages. The automatic sign-in shares the demo sign-in rate limit; when it is reached the visitor sees the login page.
