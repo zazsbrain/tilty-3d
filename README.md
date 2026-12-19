@@ -1,5 +1,11 @@
 # Tilty 3D
 
+**[▶ Try the live demo](https://tilty3d.askzaz.com)**. It opens straight into the demo with the **Tilty 3D** view showing. No password is needed. It holds made-up data that resets every night.
+
+[![Tilty 3D: a slowly turning 3D orbit of demo leads around a gold SOLD bullseye](docs/screenshots/tilty-3d-orbit-demo.gif)](https://tilty3d.askzaz.com)
+
+*Tilty 3D: stages ring a glowing gold **SOLD** bullseye, the goal, and hotter leads float higher. [Open the moving preview](https://tilty3d.askzaz.com/embed.php).*
+
 *(formerly CardBoard CRM; version 0.7.0 is the rename release.)*
 
 A phone-first board CRM for small teams. Each person or family is a card. Tap a stage to move it, tap the red dot to flag it, and tap the note to write the next step. Texts and voicemails can drop straight onto the right card (Twilio, optional).
@@ -17,9 +23,7 @@ A phone-first board CRM for small teams. Each person or family is a card. Tap a 
   - `rainbow-sales`: seven rainbow columns (New Lead → Waiting → Mockup Needed → Mockup in Progress → Mockup Delivered → Proposal → Closed, with Won/Lost).
 - **Secure by default.** Login is always on and CSRF tokens are checked on every change. Twilio webhooks verify `X-Twilio-Signature`. Data lives outside the web root.
 
-**Live demo:** <https://tilty3d.askzaz.com>. It opens straight into the demo with the **Tilty 3D** view showing. No password is needed. It holds made-up data that resets every night.
-
-**iPad, landscape: every stage is its own color, all side by side. The pills at the top show or hide columns, and cards can be dragged between columns**
+**The board, for comparison: iPad, landscape. Every stage is its own color, all side by side. The pills at the top show or hide columns, and cards can be dragged between columns**
 
 <img src="docs/screenshots/board-care-placement-ipad.png" alt="Care placement board on iPad: pill bar and five colored columns" width="640">
 
