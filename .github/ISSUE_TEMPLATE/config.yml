@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try the live Tilty 3D demo
+    url: https://tilty3d.askzaz.com
+    about: Open the demo in your browser. No password needed, and it uses made-up data that resets every night.
+  - name: Read the Tilty 3D README
+    url: https://github.com/zazsbrain/tilty-3d#readme
+    about: Features, install steps, how to try it locally, and security notes.

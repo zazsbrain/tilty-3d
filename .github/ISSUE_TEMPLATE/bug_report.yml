@@ -1,0 +1,75 @@
+name: Bug report
+description: Tell us about something in Tilty 3D that broke or behaved strangely.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. A few details help us find and fix the problem quickly.
+
+        **Please don't paste real people's names, phone numbers, emails or passwords.** Made-up demo data or a blurred screenshot is perfect. For a security problem, please open a private security advisory instead of a public issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe what went wrong, and what you expected to happen instead.
+      placeholder: |
+        I tapped ... and ... happened.
+        I expected ...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Walk us through it step by step, so we can see the same thing.
+      placeholder: |
+        1. Open the board
+        2. Switch to the Tilty 3D view
+        3. Tap ...
+        4. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you run it?
+      options:
+        - Live demo at https://tilty3d.askzaz.com
+        - My own server (self-hosted with PHP)
+        - Locally on my laptop or desktop
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device and browser
+      options:
+        - iPad — Safari
+        - iPad — Chrome
+        - iPhone — Safari / Chrome
+        - Android phone or tablet — Chrome / Firefox
+        - Desktop or laptop — Chrome
+        - Desktop or laptop — Safari
+        - Desktop or laptop — Firefox
+        - Desktop or laptop — Edge
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version (optional)
+      description: The version shown in CHANGELOG or the release you downloaded, if you know it.
+      placeholder: "for example, 0.8.0"
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshot or error message (optional)
+      description: Drag a screenshot into this box, or paste any error message you saw. Remember to blur private details.
+    validations:
+      required: false

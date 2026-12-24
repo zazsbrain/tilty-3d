@@ -1,0 +1,59 @@
+name: Share how you use it
+description: Show us how you and your team use Tilty 3D. Your story helps other small teams.
+title: "[Setup]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We'd love to see Tilty 3D in the wild. Tell us about your setup, and we'll learn what works and what could be better.
+
+        **Please use made-up or blurred data** in any screenshot. Don't share real people's names, phone numbers or emails.
+  - type: textarea
+    id: what-you-track
+    attributes:
+      label: What do you track with Tilty 3D?
+      description: For example sales leads, client or family placements, job applicants, volunteers, service calls, or something else.
+      placeholder: "We track ..."
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: How does your workflow go?
+      description: Which stages do your cards move through, and which features do you lean on (follow-up dates, the Today list, Log a touch, the Tilty or Tilty 3D views)?
+    validations:
+      required: true
+  - type: dropdown
+    id: team-size
+    attributes:
+      label: How many people use it? (optional)
+      options:
+        - Just me
+        - 2 to 5 people
+        - 6 to 15 people
+        - More than 15 people
+    validations:
+      required: false
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you run it? (optional)
+      options:
+        - Live demo at https://tilty3d.askzaz.com
+        - My own server (self-hosted with PHP)
+        - Locally on my laptop or desktop
+    validations:
+      required: false
+  - type: textarea
+    id: likes-and-wishes
+    attributes:
+      label: What do you like most, and what do you wish it did? (optional)
+    validations:
+      required: false
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot (optional)
+      description: Drag a screenshot into this box. Please blur or replace any private details first.
+    validations:
+      required: false
