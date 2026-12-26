@@ -2,6 +2,8 @@
 
 **[▶ Try the live demo](https://tilty3d.askzaz.com)**. It opens straight into the demo with the **Tilty 3D** view showing. No password is needed. It holds made-up data that resets every night.
 
+**[Printable quick-start cheat sheet (1-page PDF)](docs/tilty-3d-quick-start.pdf)**
+
 [![Tilty 3D: a slowly turning 3D orbit of demo leads around a gold SOLD bullseye](docs/screenshots/tilty-3d-orbit-demo.gif)](https://tilty3d.askzaz.com)
 
 *Tilty 3D: stages ring a glowing gold **SOLD** bullseye, the goal, and hotter leads float higher. [Open the moving preview](https://tilty3d.askzaz.com/embed.php).*
