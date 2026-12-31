@@ -138,3 +138,58 @@ html[data-view="tilty"] .tvTilty,html[data-view="tilty3d"] .tv3d{display:block}
 .noteRow button{background:var(--accent);border-color:var(--accent);color:#1d2433}
 .noteRow span{font-size:12px;font-weight:700;color:var(--tmuted)}
 @media (prefers-reduced-motion: reduce){.tCard{transition:none}}
+
+/* ---- Today list: button in the top bar, and the panel ---- */
+.todayBtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border-radius:999px;border:2px solid var(--accent);background:var(--accent);color:#1d2433;font:inherit;font-size:13.5px;font-weight:900;white-space:nowrap;cursor:pointer}
+.todayBtn .n{background:#1d2433;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;min-width:22px;text-align:center}
+.todayBtn[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(255,255,255,.7)}
+.todayBtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.todayShade{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60}
+.todayPanel{position:fixed;top:0;right:0;bottom:0;z-index:70;width:min(480px,100vw);background:#fff;color:#1d2433;box-shadow:-10px 0 30px rgba(0,0,0,.25);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.todayPanel[hidden],.todayShade[hidden]{display:none}
+.todayHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 16px 10px;border-bottom:1px solid #e5e7eb}
+.todayHead h2{margin:0;font-size:22px;display:flex;align-items:center;gap:8px}
+.todayCount{background:#1d2433;color:#fff;border-radius:999px;padding:1px 10px;font-size:15px}
+.todaySub{margin:3px 0 0;color:#6b7280;font-weight:700;font-size:13px}
+.todayClose{border:2px solid #d1d5db;background:#f3f4f6;border-radius:999px;width:40px;height:40px;font-size:17px;font-weight:900;cursor:pointer;flex:none}
+.todayList{list-style:none;margin:0;padding:8px 12px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0}
+.todayRow{display:flex;align-items:center;gap:10px;padding:10px;border:2px solid #e5e7eb;border-left:6px solid #9ca3af;border-radius:14px;margin:0 0 8px;background:#fff}
+.todayRow.today-overdue{border-left-color:#c81e1e}
+.todayRow.today-due{border-left-color:#d97706}
+.todayRow.today-urgent{border-left-color:#d90000;background:#fff7f7}
+.todayRow.today-cooling{border-left-color:#3272bd}
+.todayMain{flex:1 1 auto;min-width:0}
+.todayName{display:block;font-size:17px;font-weight:900;text-decoration:none;overflow-wrap:anywhere}
+.todayName:hover{text-decoration:underline}
+.todayCo{color:#6b7280;font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.todayChip{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:800;background:#f3f4f6;color:#374151;overflow-wrap:anywhere}
+.today-overdue .todayChip{background:#fee2e2;color:#991b1b}
+.today-due .todayChip{background:#fef3c7;color:#92400e}
+.today-urgent .todayChip{background:#d90000;color:#fff}
+.today-cooling .todayChip{background:#dbeafe;color:#1e40af}
+.todayDone{display:inline-block;margin:5px 0 0 4px;font-size:12.5px;font-weight:800;color:#166534}
+.todayActs{display:flex;flex-direction:column;gap:6px;flex:none}
+.todayCall,.todayTouch{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;min-width:118px;padding:6px 12px;border-radius:999px;font:inherit;font-size:14px;font-weight:900;text-decoration:none;cursor:pointer;white-space:nowrap}
+.todayCall{background:#1f2a44;color:#fff;border:2px solid #1f2a44}
+.todayCall i{font-style:normal}
+.todayTouch{background:#ecfdf3;color:#166534;border:2px solid #16a34a}
+.todayCall:focus-visible,.todayTouch:focus-visible,.todayClose:focus-visible,.todayName:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.todayEmpty{margin:30px 16px;text-align:center;font-size:18px;font-weight:900;color:#4b5563}
+.todayFoot{margin:0;padding:8px 16px max(10px,env(safe-area-inset-bottom));border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;font-weight:700}
+@media(max-width:520px){
+  .todayPanel{width:100vw}
+  .todayRow{flex-wrap:wrap}
+  .todayMain{flex-basis:100%}
+  .todayActs{flex-direction:row;width:100%}
+  .todayCall,.todayTouch{flex:1 1 0;min-width:0}
+  .todayRow{padding:8px 10px;margin-bottom:6px}
+  .todayHead{padding:10px 16px 8px}
+}
+@media(max-width:520px) and (max-height:900px){.todayFoot{display:none}}
+@media(max-width:760px){.todayBtn{order:2}}
+
+/* Library hides Tweak; keep Today at the right end of the shared top bar. */
+html[data-view="library"] .boardBar .todayBtn{margin-left:auto}
+/* If a deep link opens Today while a book is open, keep the Today panel above the book. */
+html[data-view="library"] body.bsBookOpen .todayShade{z-index:82}
+html[data-view="library"] body.bsBookOpen .todayPanel{z-index:83}

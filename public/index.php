@@ -13,7 +13,7 @@ if (!in_array($wantView, ['board', 'tilty', 'tilty3d', 'library'], true)) {
 start_session();
 if (!is_logged_in() && demo_enabled() && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !is_json_request()) {
     if (demo_login() === '') {
-        header('Location: index.php?view=' . ($wantView !== '' ? $wantView : 'tilty3d'));
+        header('Location: index.php?view=' . ($wantView !== '' ? $wantView : 'tilty3d') . (($_GET['today'] ?? '') === '1' ? '&today=1' : '')); // keep a ?today=1 deep link
         exit;
     }
     header('Location: login.php');
@@ -136,6 +136,7 @@ page_start('Board', 'board', ['views.css', 'library.css']);
     <?php endforeach; ?>
     <button type="button" class="pill pillAll" data-toggle="all" aria-pressed="true">All <span class="n"><?= count($leads) ?></span></button>
   </nav>
+  <button type="button" class="todayBtn" id="todayBtn" aria-expanded="false" aria-controls="todayPanel" title="Who to contact today">☀ Today <span class="n" id="todayN">0</span></button>
   <button type="button" class="tweakBtn" id="tweakBtn" aria-expanded="false" aria-controls="tweak" title="Look and feel of the Tilty views">⚙ Tweak</button>
   </div>
 </header>
@@ -183,6 +184,16 @@ page_start('Board', 'board', ['views.css', 'library.css']);
 
 <script type="application/json" id="crmData"><?= json_encode($viewData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
 
+<div class="todayShade" id="todayShade" hidden></div>
+<aside class="todayPanel" id="todayPanel" role="dialog" aria-modal="true" aria-labelledby="todayTitle" hidden>
+  <div class="todayHead">
+    <div><h2 id="todayTitle">Today <span class="todayCount" id="todayCount">0</span></h2><p class="todaySub" id="todaySub"></p></div>
+    <button type="button" class="todayClose" id="todayClose" aria-label="Close the Today list">✕</button>
+  </div>
+  <ol class="todayList" id="todayList" aria-live="polite"></ol>
+  <p class="todayEmpty" id="todayEmpty" hidden>Nothing due today</p>
+  <p class="todayFoot">Overdue first, then due today, then urgent, then hot leads going cold. Tap a name to open the <?= h(cfg()['record_word']) ?>.</p>
+</aside>
 <div class="shade" id="shade"></div>
 <div class="sheet" id="noteSheet" role="dialog" aria-modal="true">
   <div class="sheetTitle">📝 <?= h(cfg()['note_label']) ?> · <span id="sheetName"></span></div>
@@ -226,4 +237,4 @@ page_start('Board', 'board', ['views.css', 'library.css']);
 </div>
 <script>window.CRM_TODAY = <?= json_encode($today) ?>;</script>
 <script>window.CRM_REFRESH = <?= max(0, cfg()['auto_refresh_seconds']) ?>;</script>
-<?php page_end(['views.js', 'library.js']);
+<?php page_end(['views.js', 'library.js', 'today.js']);

@@ -390,7 +390,7 @@
   }
   shade.addEventListener('click', closeBook);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && openId) closeBook();
+    if (e.key === 'Escape' && openId && !(window.cbToday && window.cbToday.isOpen())) closeBook();
   });
 
   function afterSave(l, d, detail, msg) {

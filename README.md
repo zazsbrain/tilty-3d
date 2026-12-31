@@ -18,6 +18,7 @@ A phone-first board CRM for small teams. Each person or family is a card. Tap a 
 - **Move cards two ways.** Pick a stage in the dropdown on a card, or drag the card to another column (mouse, pen or touch: on a phone or iPad press and hold the card for a moment, then drag). The target column lights up. You cannot drop a card into a hidden column, but the dropdown still offers every stage.
 - **Follow-up dates.** Give any card a follow-up date in two taps: **Tomorrow**, **+3 days**, **Next Mon**, **Clear**, or any date from the date picker. Cards show a red **Overdue · Dec 9** badge, an amber **Due today** badge, or a quiet **Follow-up · Dec 14** badge. The **Due** pill at the top (with a count) shows only the cards that are overdue or due today, in every column, until you tap it again. See [Follow-up dates](#follow-up-dates).
 - **Log a touch.** Tap **✓ Touch** on a card (or **✓ Log a touch** in the Tilty inspector, or on the lead page) and pick **Called**, **Emailed**, **Met** or **Texted**, with an optional short note. It goes on the lead's timeline, clears the urgent flag and lifts the heat by 8, then offers the next follow-up date.
+- **Today list.** Tap **☀ Today** in the top bar (the badge shows how many) to open a short, ordered list of who to contact today: overdue follow-ups first (oldest first), then follow-ups due today, then urgent leads, then hot leads going cold. Each row has **Call** and **✓ Log a touch**. See [Today list](#today-list).
 - **Three ways to look: Board, Tilty, Tilty 3D.** Switch from the classic columns to **Tilty**, a diagonal slope where hot early leads stand out in Fast Track and cooling late deals sink into the Drift Zone, or **Tilty 3D**, a tilted orbit where stages ring a glowing core and heat is height. Drag, tap, change the stage and edit notes right there. Same records, same pills, no extra installs. See [Three views](#three-views-board-tilty-tilty-3d).
 - **Library.** See the same records on wooden shelves: each stage is a shelf and each lead is a book. Open it with **▤ Library** or `?view=library`. See [Library view](#library-view).
 - **Color-coded columns.** Every stage is its own column with its own color, so you see the whole pipeline at a glance. On an iPad in landscape all columns sit side by side. On an iPhone you swipe sideways, one column at a time, and each column's colored header stays at the top as you scroll.
@@ -124,6 +125,18 @@ For an API call, send JSON to `save.php` with the `X-CSRF-Token` header: `{"acti
 
 <img src="docs/screenshots/followups-due-filter-ipad.png" alt="The same board with the Due pill on: only overdue and due-today cards remain, columns keep their colors" width="640"> <img src="docs/screenshots/followups-sheet-iphone.png" alt="Follow-up bottom sheet on iPhone with Tomorrow, +3 days, Next Mon, Clear and a date field" width="260">
 
+## Today list
+The **☀ Today** button sits in the top bar of every view (Board, Tilty, Tilty 3D and Library) and shows a count. One tap opens a panel with who to contact today, in this order:
+
+1. **Overdue follow-ups**, oldest follow-up date first. Chip: **Overdue · Dec 16**.
+2. **Follow-ups due today**. Chip: **Due today**.
+3. **Urgent** leads, the most recently active first. Chip: **Urgent**.
+4. **Hot leads going cold**: heat 70 or more, and either no touch (or, if never touched, no activity) for 5 days or more, or the follow-up is drifting (no follow-up date, or the next one is more than 5 days away). Hottest first. Chip, for example: **Cooling · heat 84, no touch in 6 days**. A lead touched today is never listed as cooling.
+
+Each lead appears once, under its highest-priority reason. Leads in the last stage of the pipeline (Done or Closed) are left out. After a touch, an urgent lead drops off the list, because a touch clears the urgent flag. An overdue or due-today lead stays until its follow-up date is moved or cleared; the touch sheet offers the next date.
+
+Each row has a **Call** button (a phone link; hidden when the lead has no phone number) and a **✓ Log a touch** button, which opens the same Called / Emailed / Met / Texted sheet as the rest of the app. After a touch the list refreshes by itself, without reloading the page. Tap a name to open the lead. When nobody needs contacting, the panel says **Nothing due today**. Esc or the ✕ button closes it. Add `?today=1` to the board address to open the list straight away. "Today" means today's date in the CRM's own time zone, the same as follow-up dates. Demo visitors can use it like the rest of the demo. The list is read from `today.php` (login required, read-only).
+
 ## Three views: Board, Tilty, Tilty 3D
 (The product is called Tilty 3D, and one of its three views shares the name: the product name is in the header, the view names are in the switcher.)
 
@@ -226,9 +239,9 @@ Options after the address: `?theme=light|paper|slate|midnight`, `?speed=0..15` (
 ## Project layout
 ```
 public/          the only folder the web server serves (pages, assets, webhooks/, embed.php = the login-free, self-moving embed for an <iframe>, demo mode only)
-src/             shared PHP: config, storage, login + CSRF, demo mode, follow-up dates, heat, touches, Twilio checks, views
+src/             shared PHP: config, storage, login + CSRF, demo mode, follow-up dates, heat, touches, Today list, Twilio checks, views
 tools/           hash_password.php, seed_demo.php, reset_demo.php, backup.sh, scrub_check.sh
-tests/           smoke_test.sh (end-to-end test against PHP's built-in server), followup_unit_test.php, heat_unit_test.php, followup_presets_test.js
+tests/           smoke_test.sh (end-to-end test against PHP's built-in server), followup_unit_test.php, heat_unit_test.php, touch_unit_test.php, today_unit_test.php, followup_presets_test.js
 deploy/          nginx example
 docs/            Twilio guide, screenshots
 data/            your records (git-ignored; only .gitkeep is committed)

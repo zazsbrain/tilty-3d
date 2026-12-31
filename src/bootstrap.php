@@ -12,6 +12,7 @@ require __DIR__ . '/twilio.php';
 require __DIR__ . '/followup.php';
 require __DIR__ . '/heat.php';
 require __DIR__ . '/touch.php';
+require __DIR__ . '/today.php';
 require __DIR__ . '/leads.php';
 require __DIR__ . '/view.php';
 

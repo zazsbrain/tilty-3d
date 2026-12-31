@@ -6,6 +6,12 @@
 - Tap a spine to open the book, and tap the spine in the open book to close it. The open book shows name, stage, heat, Call, Text, email, the urgent toggle, Move to shelf, follow-up presets (Tomorrow, +3 days, Next Mon, Clear) and date picker, the next-step note, Log a touch, the activity timeline (newest first) and a link to the full lead page. Previous / next book buttons flip through the shelves.
 - Same records, same stage pills and Due pill, and the same CSRF-protected `save.php`. Edits made in the book show up on the Board, Tilty and Tilty 3D straight away. On wide screens the shelves sit in two bays (three for pipelines with 6 or more stages) so the whole bookcase fits an iPad landscape screen; on phones the shelves stack and scroll sideways.
 
+## Unreleased — Today list
+- New **☀ Today** button in the top bar, in all four views (Board, Tilty, Tilty 3D and Library), with a badge showing how many leads to contact today. One tap opens a panel with a short, ordered list.
+- Order: overdue follow-ups first (oldest first), then follow-ups due today, then urgent leads, then hot leads going cold (heat 70 or more, with no touch or activity for 5 days or more, or a follow-up that is drifting). Each lead appears once, with a short reason such as **Overdue · Dec 16**, **Due today**, **Urgent** or **Cooling · heat 84, no touch in 6 days**. Leads in the last stage (Done or Closed) are left out.
+- Each row has **Call** (hidden when there is no phone number) and **✓ Log a touch**, which uses the existing touch sheet. After a touch the list updates without reloading the page. Tap a name to open the lead. An empty list says **Nothing due today**. `?today=1` opens the list straight away.
+- Works on iPad landscape and on phones. Demo visitors can use it. New `src/today.php`, read-only `public/today.php`, `public/assets/today.js`, `tests/today_unit_test.php`, and smoke-test checks.
+
 ## 0.8.0 — 2026-12-18
 Log a touch, a gold SOLD bullseye at the center of the orbit, a login-free self-moving embed for other sites, demo links that land straight in the demo, and a fuller demo set.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end smoke test with synthetic data in a temporary folder. Never touches config.php or data/.
 # Usage: bash tests/smoke_test.sh [care-placement|rainbow-sales]
-# Also runs tests/followup_unit_test.php, tests/heat_unit_test.php and (when node is installed) tests/followup_presets_test.js.
+# Also runs tests/followup_unit_test.php, tests/heat_unit_test.php, tests/today_unit_test.php and (when node is installed) tests/followup_presets_test.js.
 # Prints the path of a timestamped TXT report, then PASS or FAIL.
 set -u   # no pipefail on purpose: "curl | grep -q" gets SIGPIPE when grep exits early and would fail randomly
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -65,6 +65,29 @@ LOGIN_CSRF="$(curl -s -c "$J" -b "$J" "$BASE/login.php" | csrf_from)"
 [ "$(code -c "$J" -b "$J" --data-urlencode "csrf=$LOGIN_CSRF" --data-urlencode user=admin --data-urlencode "password=$PW" "$BASE/login.php")" = 302 ]; ok $? "correct login redirects to board"
 
 BOARD="$(curl -s -c "$J" -b "$J" "$BASE/index.php")"
+
+# ---- Today list ----
+php "$ROOT/tests/today_unit_test.php" > "$TMP/today_unit.txt" 2>&1; ok $? "today: unit tests (order, one row per lead, chips, Done left out, tel digits) pass"
+echo "$BOARD" | grep -q 'id="todayBtn"'; ok $? "today: Today button is in the top bar"
+echo "$BOARD" | grep -q 'id="todayPanel"'; ok $? "today: Today panel markup is on the board page"
+echo "$BOARD" | grep -q 'assets/today.js'; ok $? "today: today.js is loaded"
+echo "$BOARD" | grep -q 'id="todayEmpty"[^>]*>Nothing due today'; ok $? "today: empty state text is present"
+LIB="$(curl -s -b "$J" "$BASE/index.php?view=library")"
+echo "$LIB" | grep -q 'id="todayBtn"' && echo "$LIB" | grep -q 'id="todayPanel"' && echo "$LIB" | grep -q 'assets/today.js' && echo "$LIB" | grep -q 'assets/library.js'; ok $? "today: Library view includes the Today button, panel and both scripts"
+[ "$(code "$BASE/today.php")" = 401 ]; ok $? "today: today.php refuses logged-out visitors (401)"
+[ "$(code -b "$J" -X POST "$BASE/today.php")" = 405 ]; ok $? "today: today.php is GET only (POST gets 405)"
+TJ="$(curl -s -b "$J" "$BASE/today.php")"
+echo "$TJ" | grep -q '"ok":true'; ok $? "today: today.php returns JSON for a logged-in user"
+TJ_EXPECT="$(php -r 'require "'"$ROOT"'/src/bootstrap.php"; $r=today_list(leads_all(), array_keys(pipeline()["stages"]), date("Y-m-d")); echo implode(",", array_map(fn($x)=>$x["id"].":".$x["reason"], $r));')"
+TJ_GOT="$(echo "$TJ" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo implode(",", array_map(fn($x)=>$x["id"].":".$x["reason"], $d["items"] ?? []));')"
+[ -n "$TJ_EXPECT" ] && [ "$TJ_GOT" = "$TJ_EXPECT" ]; ok $? "today: list order matches the rule ($TJ_GOT)"
+TJ_N="$(echo "$TJ" | php -r '$d=json_decode(stream_get_contents(STDIN),true); echo (int)($d["count"] ?? -1);')"
+[ "$TJ_N" -gt 0 ]; ok $? "today: seeded demo has a non-empty Today list ($TJ_N)"
+echo "$TJ" | grep -o '"tel":"[^"]*"' | grep -vE '^"tel":"[0-9+]*"$'; [ $? -ne 0 ]; ok $? "today: tel values contain only digits and +"
+if [ "$PRESET" = care-placement ]; then
+  [ "$TJ_GOT" = "demo_001:overdue,demo_003:overdue,demo_002:due,demo_007:urgent,demo_009:urgent,demo_012:urgent" ]; ok $? "today: care-placement demo lists Rivera, Okafor (overdue), Chen (due today), Nguyen, Brooks, Kowalski (urgent)"
+fi
+
 
 # ---- Board is one colored column per stage ----
 NSTAGES="$(php -r 'require "'"$ROOT"'/src/bootstrap.php"; echo count(pipeline()["stages"]);')"
@@ -392,6 +415,11 @@ curl -s -o /dev/null -b "$DJ2" --data-urlencode "csrf=$DCS" --data-urlencode act
 PAGES="$(curl -s -b "$DJ2" "$BASE2/index.php"; curl -s -b "$DJ2" "$BASE2/lead.php?id=demo_001"; curl -s -b "$DJ2" "$BASE2/inbox.php")"
 echo "$PAGES" | grep -qE '<script>alert|<img src=x|<svg onload|onerror=alert\(2\)>'; [ $? -ne 0 ]; ok $? "XSS: no raw script, img or svg from user input in board, lead or inbox pages"
 echo "$PAGES" | grep -q '&lt;script&gt;alert(1)&lt;/script&gt;'; ok $? "XSS: hostile text is shown escaped"
+TX="$(curl -s -b "$DJ2" "$BASE2/today.php")"
+echo "$TX" | grep -q '"ok":true'; ok $? "today: demo visitor can read the Today list"
+echo "$TX" | grep -q '<script>\|<img\|<svg'; [ $? -ne 0 ]; ok $? "today: hostile name has no raw < in the Today JSON"
+echo "$TX" | grep -q 'script'; ok $? "today: hostile name is carried as JSON text"
+echo "$TX" | grep -o '"tel":"[^"]*"' | grep -vE '^"tel":"[0-9+]*"$'; [ $? -ne 0 ]; ok $? "today: hostile phone gives digits-only tel in the Today JSON"
 echo "$PAGES" | grep -o 'href="\(tel\|sms\):[^"]*"' | grep -vE '^href="(tel|sms):[0-9+]*"$' | grep -q .; [ $? -ne 0 ]; ok $? "XSS: tel/sms links contain only digits"
 # rate limits (last, because they lock the test address out)
 LIM=0; for i in $(seq 1 60); do r="$(c2 -b "$DJ2" -H 'Content-Type: application/json' -H "X-CSRF-Token: $DCS" -d '{"action":"urgent","id":"demo_003"}' "$BASE2/save.php")"; [ "$r" = 429 ] && { LIM=1; break; }; done; [ "$LIM" = 1 ]; ok $? "write rate limit returns 429"

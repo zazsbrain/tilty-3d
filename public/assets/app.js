@@ -348,6 +348,7 @@
       if (touchSheet && touchSheet.classList.contains('open')) return;
       if (drag && drag.active) return;
       if (window.cbViewsBusy && window.cbViewsBusy()) return; // someone is working in the Tilty / Tilty 3D view
+      if (window.cbToday && window.cbToday.isOpen()) return; // the Today list is open
       if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
       location.reload();
     }, secs * 1000);
