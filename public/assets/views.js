@@ -206,6 +206,11 @@
     if ('followup_at' in d) l.followup = d.followup_at || '';
     if ('note' in d) l.note = d.note;
     if (d.touch) { if (typeof d.heat === 'number') { l.heat = d.heat; l.heatSet = !!d.heat_set; } l.urgent = false; }
+    if (d.bs) { // an edit made in the Library view: stage, urgent flag and heat
+      if (d.status && SIDX[d.status] != null) { l.stage = d.status; l.si = SIDX[d.status]; }
+      if ('urgent' in d) l.urgent = !!d.urgent;
+      if (typeof d.heat === 'number') { l.heat = d.heat; l.heatSet = !!d.heat_set; }
+    }
     refreshAuto(l); render();
   });
 
@@ -220,14 +225,14 @@
   wrapEl.addEventListener('pointerdown', function () { lastTouch = Date.now(); }, true);
   wrapEl.addEventListener('keydown', function () { lastTouch = Date.now(); }, true);
 
-  function currentView() { var v = root.dataset.view; return v === 'tilty' || v === 'tilty3d' ? v : 'board'; }
+  function currentView() { var v = root.dataset.view; return v === 'tilty' || v === 'tilty3d' || v === 'library' ? v : 'board'; }
   function setView(v) {
-    if (v !== 'tilty' && v !== 'tilty3d') v = 'board';
+    if (v !== 'tilty' && v !== 'tilty3d' && v !== 'library') v = 'board';
     root.dataset.view = v;
     try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
     try { var u = new URL(location.href); if (u.searchParams.get('view') !== v) { u.searchParams.set('view', v); history.replaceState(null, '', u.pathname + u.search + u.hash); } } catch (e) {}
     syncSeg();
-    if (v === 'board') {
+    if (v === 'board' || v === 'library') {
       $('tweak').hidden = true;
       var cols = $('columns');
       if (cols) cols.style.setProperty('--top', Math.max(0, Math.round(cols.getBoundingClientRect().top + window.scrollY)) + 'px');
@@ -239,7 +244,7 @@
   function syncSeg() {
     var v = currentView();
     document.querySelectorAll('#viewSeg .viewBtn').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === v)); });
-    var tb = $('tweakBtn'); if (tb) { tb.hidden = v === 'board'; tb.setAttribute('aria-expanded', String(!$('tweak').hidden)); }
+    var tb = $('tweakBtn'); if (tb) { tb.hidden = v === 'board' || v === 'library'; tb.setAttribute('aria-expanded', String(!$('tweak').hidden)); }
   }
   var seg = $('viewSeg');
   if (seg) seg.addEventListener('click', function (e) { var b = e.target.closest('.viewBtn'); if (b) setView(b.dataset.view); });
@@ -254,7 +259,7 @@
 
   function render() {
     var v = currentView();
-    if (v === 'board') return;
+    if (v === 'board' || v === 'library') return;
     wrapEl.dataset.theme = tw.theme;
     renderBar();
     renderInspector();

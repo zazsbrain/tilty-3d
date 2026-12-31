@@ -4,10 +4,10 @@ require __DIR__ . '/../src/bootstrap.php';
 
 // Demo mode: a logged-out visitor who opens the board is signed in as a demo visitor automatically,
 // the same way the "Try the demo" button does, and lands on the board with the Tilty 3D view selected.
-// ?view=board, ?view=tilty or ?view=tilty3d picks the view. Only GET requests, only when demo_mode is true.
+// ?view=board, ?view=tilty, ?view=tilty3d or ?view=library picks the view. Only GET requests, only when demo_mode is true.
 // If the demo sign-in is rate limited, the visitor goes to the login page as before.
 $wantView = (string)($_GET['view'] ?? '');
-if (!in_array($wantView, ['board', 'tilty', 'tilty3d'], true)) {
+if (!in_array($wantView, ['board', 'tilty', 'tilty3d', 'library'], true)) {
     $wantView = '';
 }
 start_session();
@@ -95,17 +95,39 @@ foreach ($leads as $l) {
         'stage' => stage_of($l), 'urgent' => !empty($l['urgent']), 'followup' => $fu['date'] ?? '',
         'heat' => heat_of($l, $stageIds, $today), 'heatSet' => heat_is_set($l), 'note' => (string)($l['note'] ?? ''),
         'outcome' => (string)($l['outcome'] ?? ''),
+        // Library view: contact links, activity depth (book thickness) and the timeline inside the open book.
+        'phone' => (string)($l['phone'] ?? ''), 'tel' => tel((string)($l['phone'] ?? '')), 'email' => (string)($l['email'] ?? ''),
+        'activity' => count($l['timeline'] ?? []), 'timeline' => library_timeline($l),
     ];
 }
 
-page_start('Board', 'board', ['views.css']);
+
+/** Library view: a lead's timeline, newest first, as short plain entries for the open book. */
+function library_timeline(array $lead): array
+{
+    $t = $lead['timeline'] ?? [];
+    usort($t, fn($a, $b) => (strtotime((string)($b['time'] ?? '')) ?: 0) <=> (strtotime((string)($a['time'] ?? '')) ?: 0));
+    $out = [];
+    foreach (array_slice($t, 0, 40) as $e) {
+        $out[] = [
+            'type' => (string)($e['type'] ?? 'Note'),
+            'kind' => (string)($e['kind'] ?? ''),
+            'body' => (string)($e['body'] ?? ''),
+            'when' => human_time($e['time'] ?? null),
+        ];
+    }
+    return $out;
+}
+
+page_start('Board', 'board', ['views.css', 'library.css']);
 ?>
-  <script>try { var q = new URLSearchParams(location.search).get('view'); var v = (q === 'board' || q === 'tilty' || q === 'tilty3d') ? q : 'tilty3d'; if (q === v) { localStorage.setItem('tilty3d.view', q); } document.documentElement.dataset.view = (v === 'tilty' || v === 'tilty3d') ? v : 'board'; } catch (e) { document.documentElement.dataset.view = 'board'; }</script>
+  <script>try { var q = new URLSearchParams(location.search).get('view'); var v = (q === 'board' || q === 'tilty' || q === 'tilty3d' || q === 'library') ? q : 'tilty3d'; if (q === v) { localStorage.setItem('tilty3d.view', q); } document.documentElement.dataset.view = (v === 'tilty' || v === 'tilty3d' || v === 'library') ? v : 'board'; } catch (e) { document.documentElement.dataset.view = 'board'; }</script>
   <div class="boardBar">
   <div class="viewSeg" id="viewSeg" role="tablist" aria-label="Choose a view">
     <button type="button" role="tab" class="viewBtn" data-view="board" aria-selected="true" title="Classic colored columns">▦ Board</button>
     <button type="button" role="tab" class="viewBtn" data-view="tilty" aria-selected="false" title="Diagonal slope: stage left to right, heat bottom to top">↗ Tilty</button>
     <button type="button" role="tab" class="viewBtn" data-view="tilty3d" aria-selected="false" title="Tilted 3D orbit: stages ring the final stage, heat is height">◎ Tilty 3D</button>
+    <button type="button" role="tab" class="viewBtn" data-view="library" aria-selected="false" title="Library: each stage is a shelf, each lead is a book">▤ Library</button>
   </div>
   <nav class="stagePills" id="stagePills" aria-label="Show or hide columns">
     <button type="button" class="pill pillDue<?= $anyOverdue ? ' hasOverdue' : '' ?>" data-toggle="due" aria-pressed="false" title="Show only follow-ups that are overdue or due today">Due <span class="n"><?= $dueCount ?></span></button>
@@ -143,6 +165,22 @@ page_start('Board', 'board', ['views.css']);
   </div>
   <section class="insp" id="insp" aria-live="polite"></section>
 </section>
+<section class="bsWrap" id="bsWrap" aria-label="Library view">
+  <div class="bsHead">
+    <div class="bsTitle"><span class="bsKicker">Tilty 3D</span><h2>Library</h2><span class="bsSample" id="bsCount"></span></div>
+    <p class="bsHint">Each shelf is a stage, each book is a <?= h(strtolower(cfg()['record_word'])) ?>. Pulled-out books are overdue, due today or urgent. Tap a spine to open it.</p>
+    <a class="bsAdd" href="lead.php?new=1">＋ New <?= h(strtolower(cfg()['record_word'])) ?></a>
+  </div>
+  <div class="bsCase" id="bsCase"></div>
+  <div class="bsLegend" aria-label="Library legend">
+    <span class="li"><span class="lg-thick"><i style="width:5px"></i><i style="width:9px"></i><i style="width:14px"></i></span>Thickness = activity</span>
+    <span class="li"><span class="lg-high"><i style="height:9px"></i><i style="height:13px"></i><i style="height:17px"></i></span>Height = heat</span>
+    <span class="li"><span class="lg-pull"></span>Pulled out = overdue, due today or urgent</span>
+  </div>
+</section>
+<div class="bsShade" id="bsShade" hidden></div>
+<div class="bsOpen" id="bsOpen" role="dialog" aria-modal="true" aria-labelledby="bsOpenTitle" hidden></div>
+
 <script type="application/json" id="crmData"><?= json_encode($viewData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>
 
 <div class="shade" id="shade"></div>
@@ -188,4 +226,4 @@ page_start('Board', 'board', ['views.css']);
 </div>
 <script>window.CRM_TODAY = <?= json_encode($today) ?>;</script>
 <script>window.CRM_REFRESH = <?= max(0, cfg()['auto_refresh_seconds']) ?>;</script>
-<?php page_end(['views.js']);
+<?php page_end(['views.js', 'library.js']);

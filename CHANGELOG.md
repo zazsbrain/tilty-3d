@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Library view
+- New fourth view, **▤ Library** (Board | Tilty | Tilty 3D | Library), also at `?view=library`. Each pipeline stage is a wooden shelf and each lead is a book standing on its stage's shelf, in the Clean Light look.
+- On a spine: book height shows heat (with a small heat pip), book thickness shows how much activity is on the timeline, and overdue, due-today or urgent books are pulled out with a ribbon and a small flag. Books on a shelf are sorted overdue, due today, urgent, then by heat.
+- Tap a spine to open the book, and tap the spine in the open book to close it. The open book shows name, stage, heat, Call, Text, email, the urgent toggle, Move to shelf, follow-up presets (Tomorrow, +3 days, Next Mon, Clear) and date picker, the next-step note, Log a touch, the activity timeline (newest first) and a link to the full lead page. Previous / next book buttons flip through the shelves.
+- Same records, same stage pills and Due pill, and the same CSRF-protected `save.php`. Edits made in the book show up on the Board, Tilty and Tilty 3D straight away. On wide screens the shelves sit in two bays (three for pipelines with 6 or more stages) so the whole bookcase fits an iPad landscape screen; on phones the shelves stack and scroll sideways.
+
 ## 0.8.0 — 2026-12-18
 Log a touch, a gold SOLD bullseye at the center of the orbit, a login-free self-moving embed for other sites, demo links that land straight in the demo, and a fuller demo set.
 

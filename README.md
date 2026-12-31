@@ -19,6 +19,7 @@ A phone-first board CRM for small teams. Each person or family is a card. Tap a 
 - **Follow-up dates.** Give any card a follow-up date in two taps: **Tomorrow**, **+3 days**, **Next Mon**, **Clear**, or any date from the date picker. Cards show a red **Overdue · Dec 9** badge, an amber **Due today** badge, or a quiet **Follow-up · Dec 14** badge. The **Due** pill at the top (with a count) shows only the cards that are overdue or due today, in every column, until you tap it again. See [Follow-up dates](#follow-up-dates).
 - **Log a touch.** Tap **✓ Touch** on a card (or **✓ Log a touch** in the Tilty inspector, or on the lead page) and pick **Called**, **Emailed**, **Met** or **Texted**, with an optional short note. It goes on the lead's timeline, clears the urgent flag and lifts the heat by 8, then offers the next follow-up date.
 - **Three ways to look: Board, Tilty, Tilty 3D.** Switch from the classic columns to **Tilty**, a diagonal slope where hot early leads stand out in Fast Track and cooling late deals sink into the Drift Zone, or **Tilty 3D**, a tilted orbit where stages ring a glowing core and heat is height. Drag, tap, change the stage and edit notes right there. Same records, same pills, no extra installs. See [Three views](#three-views-board-tilty-tilty-3d).
+- **Library.** See the same records on wooden shelves: each stage is a shelf and each lead is a book. Open it with **▤ Library** or `?view=library`. See [Library view](#library-view).
 - **Color-coded columns.** Every stage is its own column with its own color, so you see the whole pipeline at a glance. On an iPad in landscape all columns sit side by side. On an iPhone you swipe sideways, one column at a time, and each column's colored header stays at the top as you scroll.
 - **Config-driven.** Name, colors, timezone, phone numbers and pipeline stages (labels and a color for each) are all set in one `config.php`. It ships with two presets:
   - `care-placement`: New → Contacted → Consult → Placed → Done, five columns (green, blue, purple, teal, grey).
@@ -140,6 +141,11 @@ The switcher at the top left of the board (**Board | Tilty | Tilty 3D**) shows t
 <img src="docs/screenshots/view-tilty-ipad.png" alt="Tilty view on iPad: colored stage ribbons on a 45 degree slope, Fast Track and Drift Zone, and the inspector with a Stage dropdown and notes" width="640">
 
 <img src="docs/screenshots/view-tilty3d-ipad.png" alt="Tilty 3D view on iPad: tilted colored stage rings around a glowing core, hot cards floating above on stems, Clean Light background" width="640">
+
+### Library view
+**Library** is the fourth view in Tilty 3D (**Board | Tilty | Tilty 3D | Library**). Each stage is a wooden shelf and each lead is an upright book. Taller books are hotter leads, thicker books have more activity, and overdue, due-today or urgent books pull forward with a ribbon. Tap a spine to open that lead, where you can move it to another shelf, set a follow-up and edit the next step; tap the spine in the open book to close it. The stage pills and **Due** pill work here too. Tilty 3D remains the default view.
+
+<img src="docs/screenshots/view-library-ipad.png" alt="Tilty 3D Library view on iPad: sample leads shown as upright books on five stage shelves" width="640">
 
 ## Calls, texts and voicemail (optional)
 See [docs/twilio.md](docs/twilio.md). In short: set `public_base_url`, `twilio_auth_token`, `twilio_number` and (optionally) `forward_to_number` in `config.php`. Then point your Twilio number's webhooks at:
