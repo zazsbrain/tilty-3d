@@ -2,9 +2,12 @@
 declare(strict_types=1);
 
 /** Loads config.php (or the file named by CRM_CONFIG) and applies environment overrides. */
-function cfg(): array
+function cfg(bool $reload = false): array
 {
     static $cfg = null;
+    if ($reload) {
+        $cfg = null;
+    }
     if ($cfg !== null) {
         return $cfg;
     }
@@ -61,9 +64,12 @@ function cfg(): array
 }
 
 /** Active pipeline preset: stages (keyed by id), default stage. The board always shows one colored column per stage. */
-function pipeline(): array
+function pipeline(bool $reload = false): array
 {
     static $p = null;
+    if ($reload) {
+        $p = null;
+    }
     if ($p !== null) {
         return $p;
     }

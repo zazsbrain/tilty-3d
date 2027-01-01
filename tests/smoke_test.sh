@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end smoke test with synthetic data in a temporary folder. Never touches config.php or data/.
 # Usage: bash tests/smoke_test.sh [care-placement|rainbow-sales]
-# Also runs tests/followup_unit_test.php, tests/heat_unit_test.php, tests/today_unit_test.php and (when node is installed) tests/followup_presets_test.js.
+# Also runs tests/followup_unit_test.php, tests/heat_unit_test.php, tests/today_unit_test.php, tests/setup_unit_test.php and (when node is installed) tests/followup_presets_test.js.
 # Prints the path of a timestamped TXT report, then PASS or FAIL.
 set -u   # no pipefail on purpose: "curl | grep -q" gets SIGPIPE when grep exits early and would fail randomly
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,6 +18,8 @@ log() { echo "$*" >> "$REPORT"; }
 ok() { if [ "$1" = 0 ]; then PASS=$((PASS+1)); log "PASS  $2"; else FAIL=$((FAIL+1)); log "FAIL  $2"; fi; }
 
 PW="smoke-test-password-$RANDOM"
+MISMATCH_INPUT="$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+PREVIEW_INPUT="$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 HASH="$(php -r 'echo password_hash($argv[1], PASSWORD_DEFAULT);' "$PW")"
 TOKEN="test_token_not_real"
 cat > "$TMP/config.php" <<PHP
@@ -304,11 +306,47 @@ php -r 'require "'"$ROOT"'/src/bootstrap.php"; $l=lead_find("demo_002"); exit(($
 
 curl -s -D - -o /dev/null "$BASE/embed.php" | tr -d '\r' | grep -qi '^x-frame-options: DENY'; ok $? "demo off: embed.php refusal cannot be framed"
 
+# ---- First-run setup (configured copy) ----
+php "$ROOT/tests/setup_unit_test.php" > "$TMP/setup_unit.txt" 2>&1; ok $? "setup: unit tests (validation, locking, atomic write refusal) pass"
+[ "$(code -D - -o /dev/null "$BASE/setup.php" | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')" = "index.php" ]; ok $? "setup: setup.php is locked on a configured copy (redirects to index.php)"
+SCFG_BEFORE="$(sha256sum "$TMP/config.php" | cut -d' ' -f1)"
+[ "$(code -X POST --data-urlencode 'business_name=Hijack' "$BASE/setup.php")" = 302 ]; ok $? "setup: POST to setup.php on a configured copy redirects away"
+[ "$(sha256sum "$TMP/config.php" | cut -d' ' -f1)" = "$SCFG_BEFORE" ]; ok $? "setup: POST to locked setup.php left config.php unchanged"
+# a fresh copy with no config.php sends visitors to setup.php
+mkdir -p "$TMP/fresh"
+FPORT="${SMOKE_PORT3:-$((PORT+2))}"
+(cd "$TMP/fresh" && CRM_CONFIG="$TMP/fresh/config.php" php -S 127.0.0.1:$FPORT -t "$ROOT/public" >"$TMP/server3.log" 2>&1 &) 
+for i in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$FPORT/setup.php" && break; sleep 0.2; done
+for pg in index.php login.php; do
+  [ "$(curl -s -D - -o /dev/null "http://127.0.0.1:$FPORT/$pg" | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')" = "setup.php" ]; ok $? "setup: fresh copy $pg redirects to setup.php"
+done
+FJ="$TMP/fj"
+FP="$(curl -s -c "$FJ" -b "$FJ" "http://127.0.0.1:$FPORT/setup.php")"
+echo "$FP" | grep -q 'Welcome to Tilty 3D'; ok $? "setup: fresh copy shows the setup page"
+echo "$FP" | grep -qi 'preview of the Tilty 3D setup'; [ $? -ne 0 ]; ok $? "setup: fresh copy is not labeled as a preview"
+FCSRF="$(echo "$FP" | csrf_from)"
+[ "$(code -c "$FJ" -b "$FJ" --data-urlencode csrf=bad --data-urlencode 'business_name=X' "http://127.0.0.1:$FPORT/setup.php")" = 403 ]; ok $? "setup: POST without valid CSRF is rejected (403)"
+[ ! -f "$TMP/fresh/config.php" ]; ok $? "setup: rejected POST wrote no config.php"
+[ "$(code -c "$FJ" -b "$FJ" --data-urlencode "csrf=$FCSRF" --data-urlencode 'business_name=Harbor Care' --data-urlencode record_word_choice=Client --data-urlencode preset=rainbow-sales --data-urlencode 'stage_id[]=new' --data-urlencode 'stage_label[]=New Lead' --data-urlencode 'stage_id[]=' --data-urlencode 'stage_label[]=Quoted' --data-urlencode 'stage_id[]=closed' --data-urlencode 'stage_label[]=Closed' --data-urlencode "password=$PW" --data-urlencode "password_confirm=$PW" --data-urlencode start=sample "http://127.0.0.1:$FPORT/setup.php")" = 302 ]; ok $? "setup: finishing setup redirects to the board"
+[ -f "$TMP/fresh/config.php" ]; ok $? "setup: finishing setup wrote config.php"
+[ "$(stat -c %a "$TMP/fresh/config.php" 2>/dev/null)" = 640 ]; ok $? "setup: new config.php has mode 640"
+FB="$(curl -s -c "$FJ" -b "$FJ" "http://127.0.0.1:$FPORT/index.php?view=board")"
+echo "$FB" | grep -q 'Harbor Care' && echo "$FB" | grep -q 'Quoted' && echo "$FB" | grep -q 'Log out'; ok $? "setup: lands signed in with the chosen business name and stages"
+CRM_CONFIG="$TMP/fresh/config.php" php -r 'require "'"$ROOT"'/src/bootstrap.php"; exit(count(leads_all()) > 0 ? 0 : 1);'; ok $? "setup: sample data choice loaded sample records"
+[ "$(code -b "$FJ" -D - -o /dev/null "http://127.0.0.1:$FPORT/setup.php" | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')" = "index.php" ]; ok $? "setup: setup.php locks after finishing"
+LJ="$TMP/lj"
+LCSRF="$(curl -s -c "$LJ" -b "$LJ" "http://127.0.0.1:$FPORT/login.php" | csrf_from)"
+curl -s -c "$LJ" -b "$LJ" --data-urlencode "csrf=$LCSRF" --data-urlencode user=admin --data-urlencode "password=$MISMATCH_INPUT" "$BASE/login.php" >/dev/null
+curl -s -c "$LJ" -b "$LJ" --data-urlencode "csrf=$LCSRF" --data-urlencode user=admin --data-urlencode "password=$MISMATCH_INPUT" "http://127.0.0.1:$FPORT/login.php" >/dev/null
+[ "$(code -b "$LJ" "http://127.0.0.1:$FPORT/index.php")" = 302 ]; ok $? "setup: wrong password cannot sign in after setup"
+pkill -f "127.0.0.1:$FPORT -t $ROOT/public" 2>/dev/null
+grep -iE 'fatal|warning|notice|deprecated' "$TMP/server3.log" > "$TMP/errs3"; [ ! -s "$TMP/errs3" ]; ok $? "setup: no PHP warnings or errors on the fresh-copy server"
+
 LOGOUT_OK=$(code -b "$J" -c "$J" --data-urlencode "csrf=$CSRF" "$BASE/logout.php"); [ "$LOGOUT_OK" = 302 ]; ok $? "logout"
 [ "$(code -b "$J" "$BASE/index.php")" = 302 ]; ok $? "board locked again after logout"
 [ "$(code "$BASE/embed.php")" = 403 ]; ok $? "demo off: embed.php is closed (403), so real data is never public"
 # ---- Demo mode ON: separate config, data folder and server ----
-PORT2=$((PORT+1)); BASE2="http://127.0.0.1:$PORT2"
+PORT2="${SMOKE_PORT2:-$((PORT+1))}"; BASE2="http://127.0.0.1:$PORT2"
 cat > "$TMP/config_demo.php" <<PHP
 <?php
 \$c = require '$TMP/config.php';
@@ -432,6 +470,16 @@ CRM_CONFIG="$CONFIG_PATH" php -r 'require "'"$ROOT"'/src/bootstrap.php"; $a=lead
 CRM_CONFIG="$CONFIG_PATH" php -r 'require "'"$ROOT"'/src/bootstrap.php"; $l=lead_find("demo_004"); exit(($l["followup_at"] ?? "") === date("Y-m-d", strtotime("+2 days")) ? 0 : 1);'; ok $? "reset restored the seeded follow-up dates, dated from today"
 C4="$(curl -s -c "$TMP/j4" -b "$TMP/j4" "$BASE2/login.php" | csrf_from)"
 [ "$(c2 -c "$TMP/j4" -b "$TMP/j4" --data-urlencode "csrf=$C4" --data-urlencode action=demo "$BASE2/login.php")" = 302 ]; ok $? "demo sign-in works again after reset (limits cleared)"
+# demo preview of setup never writes
+DCFG_BEFORE="$(sha256sum "$TMP/config_demo.php" | cut -d' ' -f1)"; DDATA_BEFORE="$(cat "$TMP/data_demo/leads.json" | sha256sum)"
+SJ="$TMP/sj"
+SP="$(curl -s -c "$SJ" -b "$SJ" "$BASE2/setup.php")"
+echo "$SP" | grep -q 'Preview of the Tilty 3D setup page' && echo "$SP" | grep -q 'Finish saves nothing'; ok $? "setup: demo shows the labeled setup preview"
+SS="$(echo "$SP" | csrf_from)"
+SPOST="$(curl -s -c "$SJ" -b "$SJ" --data-urlencode "csrf=$SS" --data-urlencode 'business_name=Demo Change' --data-urlencode record_word_choice=Client --data-urlencode preset=care-placement --data-urlencode 'stage_label[]=A' --data-urlencode 'stage_label[]=B' --data-urlencode "password=$PREVIEW_INPUT" --data-urlencode "password_confirm=$PREVIEW_INPUT" --data-urlencode start=empty "$BASE2/setup.php")"
+echo "$SPOST" | grep -q 'nothing was saved or changed'; ok $? "setup: demo preview Finish explains that nothing was saved"
+[ "$(sha256sum "$TMP/config_demo.php" | cut -d' ' -f1)" = "$DCFG_BEFORE" ] && [ "$(sha256sum < "$TMP/data_demo/leads.json")" = "$DDATA_BEFORE" ]; ok $? "setup: demo preview Finish wrote no settings or data"
+
 DL="$(c2 -b "$DJ2" -c "$DJ2" --data-urlencode "csrf=$DCS" "$BASE2/logout.php")"; [ "$DL" = 302 ]; ok $? "demo user can log out"
 grep -iE 'fatal|warning|notice|deprecated' "$TMP/server2.log" > "$TMP/errs2"; [ ! -s "$TMP/errs2" ]; ok $? "no PHP warnings or errors in demo server log"
 [ -s "$TMP/errs2" ] && sed 's/^/    /' "$TMP/errs2" >> "$REPORT"

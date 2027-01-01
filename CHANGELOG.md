@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — First-run setup
+- A fresh copy of Tilty 3D with no `config.php` (or no admin password yet) now opens a **setup page** (`setup.php`) instead of an error. It asks for the business name, what you call your contacts (Leads, Clients, Families or your own word), the pipeline stages (start from a preset, then rename, add, remove or reorder, at least 2; the last stage is the goal), an admin password with confirmation (at least 10 characters, stored only as a secure hash) and whether to start with sample data or an empty board. **Finish** writes `config.php` and signs you in on the board.
+- The setup page locks itself once the copy is set up. It writes `config.php` safely (mode 640), never overwrites a configured `config.php`, and refuses if one appears while setup is running. Saving needs a CSRF token and a POST. `CRM_CONFIG` and the other environment settings keep working.
+- On a public demo site (`demo_mode`), `setup.php` shows a clearly labeled preview of the setup steps. Finish saves nothing there.
+- README install steps now say to open your site and follow the setup page; the manual `config.php` path stays as an alternative. New `tests/setup_unit_test.php` and smoke-test checks.
+
 ## 0.9.0 — 2027-01-01
 A Library view that shows leads as books on shelves, a Today list of who to contact, and easier ways to get started and share feedback.
 

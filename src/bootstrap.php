@@ -15,10 +15,22 @@ require __DIR__ . '/touch.php';
 require __DIR__ . '/today.php';
 require __DIR__ . '/leads.php';
 require __DIR__ . '/view.php';
+require __DIR__ . '/setup.php';
 
-date_default_timezone_set(cfg()['timezone']);
+// First run: a copy with no config.php, or with no admin password yet, sends visitors to the setup page.
+if (PHP_SAPI !== 'cli' && !defined('CRM_SETUP') && setup_needed()) {
+    header('Location: setup.php');
+    exit;
+}
+$setupNoConfig = defined('CRM_SETUP') && !is_file(setup_config_path());
+
+if (!$setupNoConfig) {
+    date_default_timezone_set(cfg()['timezone']);
+}
 mb_internal_encoding('UTF-8');
-assert_data_outside_webroot();
+if (!$setupNoConfig) {
+    assert_data_outside_webroot();
+}
 
 if (PHP_SAPI !== 'cli' && !empty($_FILES)) { // the app never accepts uploads
     http_response_code(400);

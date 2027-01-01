@@ -57,27 +57,28 @@ curl -s "https://dns.google/resolve?name=crm.example.com&type=A"
 sudo apt-get update && sudo apt-get install -y --no-upgrade php-fpm php-cli php-mbstring git nginx certbot python3-certbot-nginx && php -v | head -1 && ls /run/php/
 ```
 
-**2. Download the app** to `/srv/tilty-3d`:
+**2. Download the app** to `/srv/tilty-3d`. Do not create `config.php` yourself: the setup page writes it for you.
 ```bash
-sudo git clone https://github.com/zazsbrain/tilty-3d.git /srv/tilty-3d && cd /srv/tilty-3d && sudo cp config.example.php config.php
+sudo git clone https://github.com/zazsbrain/tilty-3d.git /srv/tilty-3d
 ```
 
-**3. Create your password.** Type it when asked. It is not shown or saved.
+**3. Let the web server write the settings, for now.** The setup page needs to create `config.php`, so the app folder is writable by the web server until setup is finished:
 ```bash
-cd /srv/tilty-3d && php tools/hash_password.php
+cd /srv/tilty-3d && sudo chown -R root:www-data . && sudo chmod -R u=rwX,g=rX,o= . && sudo chgrp www-data . && sudo chmod 2770 .
 ```
-It prints one line that starts with `'admin_password_hash' =>`. Keep it on screen for the next step. (Scripts can pipe the password in instead: `printf '%s\n' "$PASSWORD" | php tools/hash_password.php`.)
 
-**4. Edit the settings** ✏️:
-```bash
-sudo nano /srv/tilty-3d/config.php
-```
-Paste the password line over the empty `admin_password_hash` line. Set `name`, `timezone`, colors and `pipeline` (`care-placement` or `rainbow-sales`). Save with Ctrl-O, Enter, then Ctrl-X.
+**4. Open your site and follow the setup page.** After the web server is running (step 7), open your site (for example `https://crm.example.com`). A fresh copy opens the **Tilty 3D setup page**, which asks for your business name, what you call your contacts (Leads, Clients, Families or your own word), your pipeline stages (start from a preset, then rename, add, remove or reorder; the last stage is the goal), an admin password (at least 10 characters, stored only as a secure hash) and whether to start with sample data or an empty board. Press **Finish** and you are signed in on your board. After that the setup page locks itself and sends visitors to the app.
 
-**5. Lock down the files.** The web server can write only to `data/`, and `config.php` is private. Safe to run again after every update:
+**5. Lock down the files.** Do this right after finishing setup. The web server can then write only to `data/`, and `config.php` stays private. Safe to run again after every update:
 ```bash
 cd /srv/tilty-3d && sudo chown -R root:www-data . && sudo chmod -R u=rwX,g=rX,o= . && sudo chmod -R g+rwX data && sudo chmod 2770 data && sudo chmod 640 config.php
 ```
+
+**Manual alternative (no setup page).** Copy the example settings, make a password and edit the file yourself:
+```bash
+cd /srv/tilty-3d && sudo cp config.example.php config.php && php tools/hash_password.php
+```
+The second command asks for a password and prints one line that starts with `'admin_password_hash' =>`. Put that line into `config.php` with `sudo nano /srv/tilty-3d/config.php`, and set `name`, `record_word`, `timezone`, colors and `pipeline` (`care-placement` or `rainbow-sales`). Save with Ctrl-O, Enter, then Ctrl-X. Then run step 5. (Scripts can pipe the password in instead: `printf '%s\n' "$PASSWORD" | php tools/hash_password.php`.)
 
 **6. Optional: try it with demo data** (made-up people and numbers). Skip this for a real install, or clear it later with step 9.
 ```bash
@@ -95,7 +96,7 @@ D=crm.example.com; V=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;'); 
 ```
 Certbot renews the certificate on its own. Apache users: serve `public/` as the document root and keep everything else outside it.
 
-**8. Open your site** (for example `https://crm.example.com`; `curl -sI https://crm.example.com/login.php | head -1` should say 200) and log in as `admin`, or as whatever you set for `admin_user`.
+**8. Open your site** (for example `https://crm.example.com`; `curl -sI https://crm.example.com/setup.php | head -1` should say 200) and follow the setup page (step 4). If you used the manual alternative, log in as `admin`, or as whatever you set for `admin_user`. Then run step 5 to lock down the files.
 
 **9. Start fresh after the demo.** This backs up first, then empties the data folder:
 ```bash
@@ -106,9 +107,9 @@ On an iPhone or iPad, open the site in Safari and use **Share → Add to Home Sc
 
 ## Try it locally in one line
 ```bash
-cp config.example.php config.php && php tools/seed_demo.php && php -S 127.0.0.1:8000 -t public
+php -S 127.0.0.1:8000 -t public
 ```
-Set a password first (step 3) and put it in `config.php`, then open http://127.0.0.1:8000.
+Then open http://127.0.0.1:8000 and follow the setup page. Choose **Sample data** to explore with made-up contacts. To use the manual path instead, run `cp config.example.php config.php && php tools/seed_demo.php` first and set a password in `config.php`.
 
 ## Follow-up dates
 Each record can carry one optional `followup_at` date (`YYYY-MM-DD`). Records without one work exactly as before, so there is nothing to migrate when you update.
