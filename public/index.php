@@ -64,6 +64,7 @@ function card(array $lead, array $stages, string $today): void
       </select>
       <?php if (!empty($lead['outcome'])): ?><span class="outcome"><?= h($lead['outcome']) ?></span><?php endif; ?>
       <span class="cardTime"><?= h($when) ?></span>
+      <?php $attN = attachment_count($lead); if ($attN): ?><span class="attBadge" title="<?= $attN ?> photo<?= $attN === 1 ? '' : 's' ?> or file<?= $attN === 1 ? '' : 's' ?> attached" aria-label="<?= $attN ?> attachment<?= $attN === 1 ? '' : 's' ?>">📎 <?= $attN ?></span><?php endif; ?>
     </div>
     <div class="name"><a href="lead.php?id=<?= urlencode($id) ?>"><?= h($lead['name'] ?? 'Unnamed') ?></a></div>
     <?php if (!empty($lead['company'])): ?><div class="sub"><?= h($lead['company']) ?></div><?php endif; ?>
@@ -98,6 +99,7 @@ foreach ($leads as $l) {
         // Library view: contact links, activity depth (book thickness) and the timeline inside the open book.
         'phone' => (string)($l['phone'] ?? ''), 'tel' => tel((string)($l['phone'] ?? '')), 'email' => (string)($l['email'] ?? ''),
         'activity' => count($l['timeline'] ?? []), 'timeline' => library_timeline($l),
+        'attachments' => attachments_public_list($l),
     ];
 }
 
@@ -110,7 +112,7 @@ function library_timeline(array $lead): array
     $out = [];
     foreach (array_slice($t, 0, 40) as $e) {
         $out[] = [
-            'type' => (string)($e['type'] ?? 'Note'),
+            'type' => ($e['type'] ?? '') === 'attachment' ? 'Attachment' : (string)($e['type'] ?? 'Note'),
             'kind' => (string)($e['kind'] ?? ''),
             'body' => (string)($e['body'] ?? ''),
             'when' => human_time($e['time'] ?? null),
@@ -119,7 +121,7 @@ function library_timeline(array $lead): array
     return $out;
 }
 
-page_start('Board', 'board', ['views.css', 'library.css']);
+page_start('Board', 'board', ['views.css', 'library.css', 'attachments.css']);
 ?>
   <script>try { var q = new URLSearchParams(location.search).get('view'); var v = (q === 'board' || q === 'tilty' || q === 'tilty3d' || q === 'library') ? q : 'tilty3d'; if (q === v) { localStorage.setItem('tilty3d.view', q); } document.documentElement.dataset.view = (v === 'tilty' || v === 'tilty3d' || v === 'library') ? v : 'board'; } catch (e) { document.documentElement.dataset.view = 'board'; }</script>
   <div class="boardBar">
@@ -237,4 +239,4 @@ page_start('Board', 'board', ['views.css', 'library.css']);
 </div>
 <script>window.CRM_TODAY = <?= json_encode($today) ?>;</script>
 <script>window.CRM_REFRESH = <?= max(0, cfg()['auto_refresh_seconds']) ?>;</script>
-<?php page_end(['views.js', 'library.js', 'today.js']);
+<?php page_end(['views.js', 'library.js', 'today.js', 'attachments.js']);

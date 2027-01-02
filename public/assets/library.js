@@ -256,7 +256,7 @@
   /* ---------- the open book ---------- */
   function timelineHtml(l) {
     if (!l.timeline.length) return '<p class="bsNone">No activity yet.</p>';
-    var icon = { Text: '\ud83d\udcac', Voicemail: '\ud83d\udcde', Stage: '\u27a1\ufe0f', Touch: '\u2713', Note: '\ud83d\udcdd' };
+    var icon = { Text: '\ud83d\udcac', Voicemail: '\ud83d\udcde', Stage: '\u27a1\ufe0f', Touch: '\u2713', Attachment: '\ud83d\udcce', Note: '\ud83d\udcdd' };
     return '<ol class="bsTimeline">' + l.timeline.map(function (e) {
       return '<li class="bsEv t-' + esc(String(e.type).toLowerCase()) + '"><span class="bsEvTop"><b>' + (icon[e.type] || '\ud83d\udcdd') + ' ' + esc(e.type) + '</b><span>' + esc(e.when) + '</span></span>' +
         '<span class="bsEvBody">' + esc(e.body).replace(/\n/g, '<br>') + '</span></li>';

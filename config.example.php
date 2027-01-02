@@ -29,6 +29,11 @@ return [
     // Must be OUTSIDE public/. The app refuses to run otherwise.
     'data_dir' => __DIR__ . '/data',            // [CRM_DATA_DIR]
 
+    // ---- Photos and files on a lead ---------------------------------------
+    // JPG, PNG and WebP photos, PDF and TXT files only. Files are kept in data_dir/attachments, outside public/.
+    'max_attachment_bytes'    => 5 * 1024 * 1024, // largest file allowed, in bytes (5 MB). PHP's upload_max_filesize and post_max_size must be at least this big.
+    'max_attachments_per_lead' => 10,            // most attachments one record can hold
+
     // ---- Public demo mode (default OFF) -----------------------------------
     // Only for a throwaway demo site with FAKE data. Turns on a "Try the demo" button on
     // the login page that signs visitors in without a password, shows a banner, and limits

@@ -39,7 +39,7 @@ $s = stage_of($lead);
 $timeline = $lead['timeline'] ?? [];
 usort($timeline, fn($a, $b) => (strtotime((string)$b['time']) ?: 0) <=> (strtotime((string)$a['time']) ?: 0));
 
-page_start((string)$lead['name']);
+page_start((string)$lead['name'], '', ['attachments.css']);
 ?>
 </header>
 <main class="wrap">
@@ -116,6 +116,8 @@ page_start((string)$lead['name']);
     </form>
   </section>
 
+  <?php require __DIR__ . '/../src/attachments_view.php'; ?>
+
   <section class="panel">
     <h2>Timeline</h2>
     <form method="post" action="save.php">
@@ -125,13 +127,13 @@ page_start((string)$lead['name']);
       <div class="actions"><button type="submit">Add note</button></div>
     </form>
     <?php if (!$timeline): ?><p class="muted">No activity yet.</p><?php endif; ?>
-    <?php foreach ($timeline as $e): $icon = ['Text' => '💬', 'Voicemail' => '📞', 'Stage' => '➡️', 'Touch' => '✓'][$e['type']] ?? '📝'; ?>
+    <?php foreach ($timeline as $e): $icon = ['Text' => '💬', 'Voicemail' => '📞', 'Stage' => '➡️', 'Touch' => '✓', 'attachment' => '📎'][$e['type']] ?? '📝'; ?>
       <div class="event type-<?= h(strtolower((string)$e['type'])) ?>">
-        <div class="eventTop"><span><?= $icon ?> <?= h($e['type']) ?><?= !empty($e['from']) ? ' · ' . h($e['from']) : '' ?></span><span><?= h(human_time($e['time'])) ?></span></div>
+        <div class="eventTop"><span><?= $icon ?> <?= h(($e['type'] ?? '') === 'attachment' ? 'Attachment' : ($e['type'] ?? '')) ?><?= !empty($e['from']) ? ' · ' . h($e['from']) : '' ?></span><span><?= h(human_time($e['time'])) ?></span></div>
         <div class="eventBody"><?= nl2br(h($e['body'] ?? '')) ?></div>
         <?php if (!empty($e['audio']) && preg_match('#^https://#', (string)$e['audio'])): ?><audio controls preload="none" src="<?= h($e['audio']) ?>"></audio><?php endif; ?>
       </div>
     <?php endforeach; ?>
   </section>
 </main>
-<?php page_end();
+<?php page_end(['attachments.js']);

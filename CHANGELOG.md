@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — Photo and file attachments
+
+### Photos & Files
+- Each lead page has a **Photos & Files** section. The administrator can attach JPG, PNG and WebP photos and PDF and TXT files, with an optional short caption, from a computer, or from a phone or iPad camera or photo library. Photos show as thumbnails; tap one to open a full-size preview with zoom and **Download**. PDFs and text files show as document cards and open in the same preview. Deleting asks for a second tap to confirm.
+- Board cards show a small 📎 count when a lead has attachments. In the **Library** view, the open book shows clickable attachment pills that open the same preview.
+- Adding or removing an attachment is logged on the lead's timeline.
+
+### Safety
+- Files are stored outside `public/`, in `data_dir/attachments/<record>/`, under random names (`att_<16 hex>.<ext>`, mode 640). Record ids and attachment ids must match `^[a-zA-Z0-9_-]+$`, so paths cannot be tricked. Display names are cleaned and cut to 120 characters.
+- A file is accepted only when its extension is on the allowlist and its real content matches (magic bytes via `finfo`, plus `getimagesize` for images). SVG, HTML, PHP, programs and archives are refused. Limits: `max_attachment_bytes` (default 5 MB) and `max_attachments_per_lead` (default 10).
+- `attachment.php` serves files only to signed-in users, with `nosniff`, a strict Content-Security-Policy and private caching. Uploads and deletes need a POST with the CSRF token. Other pages still refuse uploads.
+- On a public demo site, attachments are read-only: upload and delete answer HTTP 403. The sample data now includes synthetic floor plans, mockups and PDF summaries drawn by PHP, and the nightly reset restores them.
+- Older records without attachments keep working with no migration. New `src/attachments.php`, `public/attachment.php`, `public/assets/attachments.js`, `public/assets/attachments.css`, `tests/attachments_unit_test.php`, and smoke-test checks.
+
 ## 0.9.1 — 2027-01-01
 A first-run setup page for new installations and a refreshed printable quick-start cheat sheet.
 

@@ -16,6 +16,7 @@ require __DIR__ . '/today.php';
 require __DIR__ . '/leads.php';
 require __DIR__ . '/view.php';
 require __DIR__ . '/setup.php';
+require __DIR__ . '/attachments.php';
 
 // First run: a copy with no config.php, or with no admin password yet, sends visitors to the setup page.
 if (PHP_SAPI !== 'cli' && !defined('CRM_SETUP') && setup_needed()) {
@@ -32,7 +33,7 @@ if (!$setupNoConfig) {
     assert_data_outside_webroot();
 }
 
-if (PHP_SAPI !== 'cli' && !empty($_FILES)) { // the app never accepts uploads
+if (PHP_SAPI !== 'cli' && !empty($_FILES) && !defined('CRM_ALLOW_UPLOADS')) { // only public/attachment.php accepts uploads
     http_response_code(400);
     exit('File uploads are not supported.');
 }

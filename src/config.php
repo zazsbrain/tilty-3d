@@ -33,6 +33,7 @@ function cfg(bool $reload = false): array
         'demo_mode' => false, 'demo_max_leads' => 40, 'demo_max_text' => 500, 'demo_max_timeline' => 40,
         'demo_max_contacts' => 8, 'embed_frame_ancestors' => '', 'demo_writes_per_10min' => 60, 'demo_logins_per_hour' => 30, 'demo_session_hours' => 12,
         'orbit_core_label' => 'SOLD',
+        'max_attachment_bytes' => 5 * 1024 * 1024, 'max_attachments_per_lead' => 10,
     ];
     $c = array_merge($defaults, $c);
     $envMap = [
@@ -57,6 +58,8 @@ function cfg(bool $reload = false): array
     $c['data_dir'] = rtrim($dir[0] === '/' ? $dir : APP_ROOT . '/' . $dir, '/');
     $c['public_base_url'] = rtrim((string)$c['public_base_url'], '/');
     $c['auto_refresh_seconds'] = (int)$c['auto_refresh_seconds'];
+    $c['max_attachment_bytes'] = max(1024, (int)$c['max_attachment_bytes']);
+    $c['max_attachments_per_lead'] = max(1, (int)$c['max_attachments_per_lead']);
     $core = is_scalar($c['orbit_core_label']) ? trim((string)$c['orbit_core_label']) : '';
     $core = (string)preg_replace('/\s+/u', ' ', $core);
     $c['orbit_core_label'] = $core === '' ? 'SOLD' : (function_exists('mb_substr') ? mb_substr($core, 0, 12) : substr($core, 0, 12));

@@ -208,7 +208,7 @@ What demo visitors can and cannot do:
 - They cannot: open the admin Status page, or run any other action (those answer 403). There are no settings or password screens in the app, and those live in `config.php`, which is never served.
 - Twilio is forced off while demo mode is on, even if a token is configured.
 - Limits (all in `config.php`): 40 records in total, 500 characters per note, 40 timeline entries and 8 contacts per record, 60 saves per 10 minutes for each demo session (and three times that for each visitor address), 30 demo sign-ins per hour for each visitor address, and a demo sign-in lasts 12 hours. The visitor address is stored only as a hash.
-- All text is escaped when shown. The app accepts no file uploads at all.
+- All text is escaped when shown. The only uploads the app accepts are photo and file attachments on a lead, and those are checked strictly (see [Photos & Files](#photos--files)).
 - The admin login keeps working as before, next to the demo button.
 
 **Turn it on** ✏️ (edit `config.php`, set `'demo_mode' => true`, and keep `'pipeline'` on the preset you want shown). Then load the demo data:
@@ -237,12 +237,23 @@ With demo mode on, `embed.php` is a small picture of Tilty 3D that turns by itse
 
 Options after the address: `?theme=light|paper|slate|midnight`, `?speed=0..15` (degrees per second, 0 = still), `?link=0` (hide the "Open the live demo" button). It pauses when scrolled out of view or when the tab is hidden, stays still for visitors who prefer reduced motion, and draws at 30 frames a second on phones and tablets. No other page can be framed (`X-Frame-Options: DENY` stays).
 
+## Photos & Files
+Each lead page has a **Photos & Files** section. The administrator can attach JPG, PNG and WebP photos, and PDF and TXT files, with an optional short caption. On a phone or iPad the picker can take a photo or choose one from the photo library.
+
+- Photos show as thumbnails. Tap one to open a full-size preview with a **Download** button; tap the picture to zoom. PDFs and text files show as document cards and open in the same preview.
+- Board cards show a small 📎 count when a lead has attachments, and the open book in the **Library** view shows clickable attachment pills.
+- Adding or removing an attachment is written on the lead's timeline.
+
+**Safety.** Only a signed-in user can see a file, and every upload or delete needs the CSRF token. Files are kept in `data_dir/attachments/<record>/`, outside `public/`, under random names, so they are never served directly. A file is accepted only when its extension is allowed **and** its real content matches (checked with `finfo` and, for images, `getimagesize`). SVG, HTML, PHP, programs and archives are refused, whatever they are named. The limits are `max_attachment_bytes` (default 5 MB per file) and `max_attachments_per_lead` (default 10) in `config.php`. PHP's `upload_max_filesize` and `post_max_size`, and nginx `client_max_body_size`, must be at least as large as the per-file limit. Served files carry `X-Content-Type-Options: nosniff` and a strict Content-Security-Policy.
+
+**Demo.** On a public demo site the sample data includes a few made-up floor plans, mockups and PDF summaries. Demo visitors can view them, but uploading and deleting are refused (HTTP 403), and the nightly reset restores the samples.
+
 ## Project layout
 ```
 public/          the only folder the web server serves (pages, assets, webhooks/, embed.php = the login-free, self-moving embed for an <iframe>, demo mode only)
-src/             shared PHP: config, storage, login + CSRF, demo mode, follow-up dates, heat, touches, Today list, Twilio checks, views
+src/             shared PHP: config, storage, login + CSRF, demo mode, follow-up dates, heat, touches, Today list, photo and file attachments, Twilio checks, views
 tools/           hash_password.php, seed_demo.php, reset_demo.php, backup.sh, scrub_check.sh
-tests/           smoke_test.sh (end-to-end test against PHP's built-in server), followup_unit_test.php, heat_unit_test.php, touch_unit_test.php, today_unit_test.php, followup_presets_test.js
+tests/           smoke_test.sh (end-to-end test against PHP's built-in server), followup_unit_test.php, heat_unit_test.php, touch_unit_test.php, today_unit_test.php, setup_unit_test.php, attachments_unit_test.php, followup_presets_test.js
 deploy/          nginx example
 docs/            Twilio guide, screenshots
 data/            your records (git-ignored; only .gitkeep is committed)

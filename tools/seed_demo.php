@@ -112,6 +112,7 @@ $items = [];
 foreach ($sets[$set]['inbox'] as $i => [$type, $from, $body, $mins]) {
     $items[] = ['id' => 'demo_item_' . ($i + 1), 'type' => $type, 'from' => $from, 'body' => $body, 'time' => $ago($mins), 'attached_to' => null];
 }
+$attCount = attachments_seed_demo($set, $leads); // sample photos and files, restored on every reset
 store_update(LEADS, [], function (array &$d) use ($leads) { $d = ['leads' => $leads]; });
 store_update(INBOX, [], function (array &$d) use ($items) { $d = ['items' => $items]; });
-echo "Loaded demo set '$set': " . count($leads) . " records and " . count($items) . " inbox items into " . cfg()['data_dir'] . "\n";
+echo "Loaded demo set '$set': " . count($leads) . " records, " . count($items) . " inbox items and " . $attCount . " sample attachments into " . cfg()['data_dir'] . "\n";
